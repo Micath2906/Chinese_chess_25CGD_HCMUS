@@ -1163,8 +1163,8 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
         sf::Text hintTxt;
         hintTxt.setFont(fBold);
         hintTxt.setString(toUtf8(activeState
-            ? (tiengViet ? "[A/D] Chuyển bảng" : "[A/D] Switch Panel")
-            : (tiengViet ? "[Enter] Mở Bảng" : "[Enter] Unfold Menu")));
+            ? (tiengViet ? "A/D: Chuyển bảng" : "A/D: Switch Panel")
+            : (tiengViet ? "Enter: Mở Bảng" : "Enter: Unfold Menu")));
         hintTxt.setCharacterSize(15);
         hintTxt.setStyle(sf::Text::Bold);
         hintTxt.setFillColor(sf::Color(245, 215, 160));
@@ -1269,7 +1269,7 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
 
             sf::Text tipTxt;
             tipTxt.setFont(fBold);
-            tipTxt.setString(toUtf8(tiengViet ? "Quay lại [ESC]" : "Back [ESC]"));
+            tipTxt.setString(toUtf8(tiengViet ? "Quay lại (ESC)" : "Back (ESC)"));
             tipTxt.setCharacterSize(13);
             tipTxt.setFillColor(sf::Color(255, 228, 125));
             sf::FloatRect ttb = tipTxt.getLocalBounds();
@@ -1816,8 +1816,8 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
     sf::Text footerTxt;
     footerTxt.setFont(fBold);
     std::string footerPrompt = (isBookClosed || bookProgress < 0.7f)
-        ? (tiengViet ? "[W/S] Di chuyển   |   [Enter] Chọn   |   [ESC] Quay lại" : "[W/S] Navigate   |   [Enter] Select   |   [ESC] Back")
-        : (tiengViet ? "[W/S] Lên/Xuống   |   [A/D] Đổi bảng   |   [Enter] Chọn   |   [ESC] Quay lại" : "[W/S] Navigate   |   [A/D] Switch Panel   |   [Enter] Select   |   [ESC] Back");
+        ? (tiengViet ? "W/S: Di chuyển   |   Enter: Chọn   |   ESC: Quay lại" : "W/S: Navigate   |   Enter: Select   |   ESC: Back")
+        : (tiengViet ? "W/S: Lên/Xuống   |   A/D: Đổi bảng   |   Enter: Chọn   |   ESC: Quay lại" : "W/S: Navigate   |   A/D: Switch Panel   |   Enter: Select   |   ESC: Back");
     footerTxt.setString(toUtf8(footerPrompt));
     footerTxt.setCharacterSize(14);
     footerTxt.setStyle(sf::Text::Bold);

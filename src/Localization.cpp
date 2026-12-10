@@ -224,7 +224,7 @@ std::string Loc::get(LocKey key) {
         case LocKey::KEY_ACTION_QUIT:
             return vi ? "Thoát nhanh" : "Quick Quit";
         case LocKey::KEY_PRESS_PROMPT:
-            return vi ? "[ Nhấn phím bất kỳ... ]" : "[ Press any key... ]";
+            return vi ? "Nhấn phím bất kỳ..." : "Press any key...";
         case LocKey::KEY_RESET_DEFAULT:
             return vi ? "Đặt lại mặc định" : "Reset Defaults";
         case LocKey::PRESET_WASD_BTN:
@@ -272,11 +272,11 @@ std::string Loc::get(LocKey key) {
         case LocKey::PAUSE_MENU_TITLE:
             return vi ? "Menu Trận Đấu" : "Match Paused";
         case LocKey::MATCH_PAUSED_SUBTITLE:
-            return vi ? "(Trận đấu tạm dừng - Nhấn [ESC] hoặc bấm để tiếp tục)" : "(Game Paused - Press [ESC] or click to resume)";
+            return vi ? "(Trận đấu tạm dừng - Nhấn ESC hoặc bấm để tiếp tục)" : "(Game Paused - Press ESC or click to resume)";
         case LocKey::RESUME:
             return vi ? "Tiếp tục chơi" : "Resume Game";
         case LocKey::BTN_GAME_MENU:
-            return vi ? "Menu trận đấu [ESC]" : "Match Menu [ESC]";
+            return vi ? "Menu trận đấu (ESC)" : "Match Menu (ESC)";
 
         // End Game Popup
         case LocKey::GAME_OVER:

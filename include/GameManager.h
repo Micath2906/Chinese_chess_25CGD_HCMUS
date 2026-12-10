@@ -3,6 +3,8 @@
 #include <vector>
 #include <memory>
 #include <string>
+#include <future>
+#include <cstdint>
 
 #include "BanCo.h"
 #include "Menu.h"
@@ -33,6 +35,16 @@ enum class CheDoChoi {
     DEMO_2XE_2VOI,
     HAI_NGUOI,
     VOI_MAY
+};
+
+enum class KetThucLyDo {
+    CHUA_KET_THUC,
+    CHIEU_BI,
+    KHON_BI,
+    DAU_HANG,
+    HET_GIO,
+    HOA_THOA_THUAN,
+    HOA_LAP_LAI
 };
 
 enum class SettingsTab {
@@ -215,11 +227,15 @@ private:
     // AI think state
     bool aiDangSuyNghi;
     float thoiGianChoAI;
+    std::future<NuocDi> aiFuture;
+    uint64_t aiSearchToken;
+    uint64_t aiActiveToken;
     
     // Notifications
     std::string toastMessage;
     float toastTimer;
     std::string lyDoKetThuc;
+    KetThucLyDo loaiKetThuc;
 
     // Draw Offer Dialog
     bool hienPopupXinHoa;
@@ -312,6 +328,7 @@ private:
 
 public:
     GameManager();
+    ~GameManager();
     
     void khoiTao();
     void chay();
