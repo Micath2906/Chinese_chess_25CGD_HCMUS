@@ -13,6 +13,22 @@
 
 namespace fs = std::filesystem;
 
+// Menu tạm dừng (quân lệnh): một chỗ duy nhất cho khung vẽ và vùng click.
+namespace PauseLayout {
+    constexpr float W = 540.0f;
+    constexpr float H = 412.0f;
+    constexpr float X = (1200.0f - W) / 2.0f;   // 330
+    constexpr float Y = (800.0f - H) / 2.0f;    // 194
+    constexpr float FLAG_W = 112.0f;              // cờ hiệu đỏ bên trái
+    constexpr float COL_X = X + FLAG_W + 34.0f;   // cột nút bên phải
+    constexpr float COL_W = X + W - 28.0f - COL_X;
+    constexpr float BTN_Y = Y + 104.0f;
+    constexpr float BTN_H = 44.0f;
+    constexpr float BTN_STEP = 54.0f;
+    constexpr int   BTN_COUNT = 5;
+    inline sf::FloatRect rect() { return sf::FloatRect(X, Y, W, H); }
+}
+
 static std::string layThoiGianHienTai() {
     auto now = std::chrono::system_clock::now();
     std::time_t now_c = std::chrono::system_clock::to_time_t(now);
@@ -25,6 +41,32 @@ static std::string layThoiGianHienTai() {
 
 static inline float lerpVal(float a, float b, float t) {
     return a + t * (b - a);
+}
+
+// Bố cục bảng Thiết lập (dùng chung cho vẽ và vùng nhấp, tọa độ khi bảng đã mở)
+namespace SettingsLayout {
+    constexpr float CX = 405.0f, CW = 660.0f;          // vùng nội dung bảng phải
+    // Âm thanh
+    constexpr float AUDIO_Y0 = 160.0f, AUDIO_H = 80.0f, AUDIO_GAP = 10.0f;
+    constexpr float AUDIO_TRACK_DY = 48.0f;           // thanh trượt cao 18px
+    constexpr float TOGGLE_W = 96.0f, TOGGLE_H = 32.0f;
+    constexpr float SB_Y = 436.0f, SB_H = 104.0f;      // thẻ nghe thử
+    inline float audioCardY(int i) { return AUDIO_Y0 + i * (AUDIO_H + AUDIO_GAP); }
+    // Lối chơi / Ngôn ngữ (2 cột)
+    constexpr float GP_COL_W = 324.0f, GP_COL_GAP = 12.0f;
+    constexpr float GP_HEAD_Y = 168.0f;
+    constexpr float GP_Y0 = 186.0f, GP_H = 62.0f, GP_GAP = 10.0f;
+    constexpr float GP_VAL_W = 140.0f, GP_VAL_H = 34.0f;
+    constexpr float GP_GUIDE_Y = 410.0f, GP_GUIDE_H = 124.0f;
+    inline float gpColX(int c) { return CX + c * (GP_COL_W + GP_COL_GAP); }
+    inline float gpRowY(int r) { return GP_Y0 + r * (GP_H + GP_GAP); }
+    constexpr float LANG_Y = 214.0f, LANG_H = 170.0f;
+    // Điều khiển
+    constexpr float CT_PRE_Y = 160.0f, CT_PRE_H = 60.0f;
+    constexpr float CT_KEY_Y = 232.0f, CT_KEY_H = 232.0f;
+    constexpr float CT_INFO_Y = 478.0f, CT_INFO_H = 96.0f;
+    // Đường kẻ trên hai nút cuối
+    constexpr float DIV_Y = 628.0f;
 }
 
 GameManager::GameManager() 
@@ -555,16 +597,14 @@ void GameManager::capNhatNhanNut() {
     if (settingsAudioButtons.size() >= 2) {
         bool sfxOn = soundManager.getSfxBat();
         bool bgmOn = soundManager.getBgmBat();
-        settingsAudioButtons[0]->setLabel(
-            (isVi ? "Âm hiệu ứng (SFX):  " : "Sound FX (SFX):  ") +
-            std::string(sfxOn ? (isVi ? "BẬT" : "ON") : (isVi ? "TẮT" : "OFF"))
-        );
-        settingsAudioButtons[0]->setSelected(sfxOn);
-        settingsAudioButtons[1]->setLabel(
-            (isVi ? "Nhạc nền (BGM):  " : "Music (BGM):  ") +
-            std::string(bgmOn ? (isVi ? "BẬT" : "ON") : (isVi ? "TẮT" : "OFF"))
-        );
-        settingsAudioButtons[1]->setSelected(bgmOn);
+        // Nút BẬT/TẮT nhỏ cạnh thanh trượt: bật = đỏ son, tắt = sơn mài
+        auto setToggle = [isVi](Button& b, bool on) {
+            b.setLabel(on ? (isVi ? "BẬT" : "ON") : (isVi ? "TẮT" : "OFF"));
+            b.setKind(on ? TQ::ButtonKind::PRIMARY : TQ::ButtonKind::SECONDARY);
+            b.setSelected(false);
+        };
+        setToggle(*settingsAudioButtons[0], sfxOn);
+        setToggle(*settingsAudioButtons[1], bgmOn);
     }
 
     if (soundboardButtons.size() >= 6) {
@@ -577,23 +617,22 @@ void GameManager::capNhatNhanNut() {
     }
 
     if (settingsGameplayButtons.size() >= 6) {
-        settingsGameplayButtons[0]->setLabel((isVi ? "Tốc độ AI: " : "AI Pacing: ") + std::string(aiThinkRealistic ? (isVi ? "< Tự nhiên >" : "< Natural >") : (isVi ? "< Tức thì >" : "< Instant >")));
-        settingsGameplayButtons[0]->setSelected(aiThinkRealistic);
-
-        settingsGameplayButtons[1]->setLabel((isVi ? "Báo chiếu: " : "Check Alarm: ") + std::string(checkAlarmSound ? (isVi ? "BẬT" : "ON") : (isVi ? "TẮT" : "OFF")));
-        settingsGameplayButtons[1]->setSelected(checkAlarmSound);
-
-        settingsGameplayButtons[2]->setLabel((isVi ? "Gợi ý nước: " : "Move Hints: ") + std::string(hienGoiY ? (isVi ? "BẬT" : "ON") : (isVi ? "TẮT" : "OFF")));
-        settingsGameplayButtons[2]->setSelected(hienGoiY);
-
-        settingsGameplayButtons[3]->setLabel((isVi ? "Nước vừa đi: " : "Last Move: ") + std::string(hienNuocDiCuoi ? (isVi ? "BẬT" : "ON") : (isVi ? "TẮT" : "OFF")));
-        settingsGameplayButtons[3]->setSelected(hienNuocDiCuoi);
-
-        settingsGameplayButtons[4]->setLabel((isVi ? "Tọa độ bàn: " : "Coordinates: ") + std::string(hienToaDo ? (isVi ? "BẬT" : "ON") : (isVi ? "TẮT" : "OFF")));
-        settingsGameplayButtons[4]->setSelected(hienToaDo);
-
-        settingsGameplayButtons[5]->setLabel((isVi ? "Hiển thị: " : "Display: ") + std::string(fullscreenMode ? (isVi ? "< Toàn Màn Hình >" : "< Fullscreen >") : (isVi ? "< Cửa Sổ >" : "< Windowed >")));
-        settingsGameplayButtons[5]->setSelected(fullscreenMode);
+        // Tên mục vẽ trên thẻ; nút chỉ mang giá trị. Đang bật = đỏ son.
+        auto setValue = [](Button& b, bool on, const std::string& label) {
+            b.setLabel(label);
+            b.setKind(on ? TQ::ButtonKind::PRIMARY : TQ::ButtonKind::SECONDARY);
+            b.setSelected(false);
+        };
+        const std::string onS = isVi ? "BẬT" : "ON";
+        const std::string offS = isVi ? "TẮT" : "OFF";
+        setValue(*settingsGameplayButtons[0], aiThinkRealistic,
+                 aiThinkRealistic ? (isVi ? "Tự nhiên" : "Natural") : (isVi ? "Tức thì" : "Instant"));
+        setValue(*settingsGameplayButtons[1], checkAlarmSound, checkAlarmSound ? onS : offS);
+        setValue(*settingsGameplayButtons[2], hienGoiY, hienGoiY ? onS : offS);
+        setValue(*settingsGameplayButtons[3], hienNuocDiCuoi, hienNuocDiCuoi ? onS : offS);
+        setValue(*settingsGameplayButtons[4], hienToaDo, hienToaDo ? onS : offS);
+        setValue(*settingsGameplayButtons[5], fullscreenMode,
+                 fullscreenMode ? (isVi ? "Toàn màn hình" : "Fullscreen") : (isVi ? "Cửa sổ" : "Windowed"));
     }
 
     if (settingsLanguageButtons.size() >= 2) {
@@ -691,20 +730,20 @@ void GameManager::capNhatCaiDat(float dt) {
 }
 
 void GameManager::capNhatViTriNutCaiDat() {
+    namespace SL = SettingsLayout;
     float t = settingsSlideProgress * settingsSlideProgress * (3.0f - 2.0f * settingsSlideProgress);
 
-    // Left/Center Panel Geometry (Symmetrical & Regal)
+    // Cột danh mục (giữa màn hình -> trượt sang trái)
     float panelX = lerpVal(360.0f, 110.0f, t);
     float panelY = lerpVal(150.0f, 85.0f, t);
     float panelW = lerpVal(480.0f, 250.0f, t);
     float panelH = lerpVal(440.0f, 635.0f, t);
 
-    // 4 Category Buttons
     float btnW = lerpVal(380.0f, 224.0f, t);
-    float btnH = 58.0f;
+    float btnH = lerpVal(58.0f, 52.0f, t);
     for (size_t i = 0; i < settingsTabButtons.size() && i < 4; ++i) {
         float bx = lerpVal(410.0f, 123.0f, t);
-        float by = lerpVal(215.0f + i * 72.0f, 145.0f + i * 68.0f, t);
+        float by = lerpVal(215.0f + i * 72.0f, 150.0f + i * 64.0f, t);
         settingsTabButtons[i]->setPosition(bx, by);
         settingsTabButtons[i]->setSize(btnW, btnH);
     }
@@ -718,108 +757,77 @@ void GameManager::capNhatViTriNutCaiDat() {
         settingsCollapseBtn->setSize(224.0f, 44.0f);
     }
 
-    // Right Panel Geometry (X = 380, W = 710, Margin = 110 on both sides)
     float rightPanelX = lerpVal(1220.0f, 380.0f, t);
-    float rightPanelY = 85.0f;
     float offX = rightPanelX - 380.0f;
+    float cx = SL::CX + offX;
 
-    // Reposition controls inside right panel
-    // Tab 1: Sound - Evenly distributed vertical spacing without monitor void
-    float sW = 540.0f;
-    float sX = 380.0f + (710.0f - sW) / 2.0f + offX; // 465.0f + offX
-    if (sliderMaster) {
-        sliderMaster->setPosition(sX, 180.0f);
-        sliderMaster->setWidth(sW);
+    // Âm thanh: mỗi kênh một thẻ, thanh trượt + nút BẬT/TẮT cạnh nhau
+    Slider* sliders[3] = { sliderMaster.get(), sliderSfx.get(), sliderBgm.get() };
+    for (int i = 0; i < 3; ++i) {
+        if (!sliders[i]) continue;
+        float cy = SL::audioCardY(i);
+        bool hasToggle = (i > 0);
+        float w = SL::CW - 40.0f - (hasToggle ? SL::TOGGLE_W + 20.0f : 0.0f);
+        sliders[i]->setShowHeader(false);
+        sliders[i]->setPosition(cx + 20.0f, cy + SL::AUDIO_TRACK_DY);
+        sliders[i]->setWidth(w);
     }
-    if (settingsAudioButtons.size() >= 2) {
-        settingsAudioButtons[0]->setPosition(sX, 228.0f);
-        settingsAudioButtons[0]->setSize(sW, 42.0f);
+    for (size_t i = 0; i < settingsAudioButtons.size() && i < 2; ++i) {
+        float cy = SL::audioCardY(static_cast<int>(i) + 1);
+        float trackMid = cy + SL::AUDIO_TRACK_DY + 9.0f;
+        settingsAudioButtons[i]->setPosition(cx + SL::CW - 20.0f - SL::TOGGLE_W, trackMid - SL::TOGGLE_H / 2.0f);
+        settingsAudioButtons[i]->setSize(SL::TOGGLE_W, SL::TOGGLE_H);
     }
-    if (sliderSfx) {
-        sliderSfx->setPosition(sX, 312.0f);
-        sliderSfx->setWidth(sW);
-    }
-    if (settingsAudioButtons.size() >= 2) {
-        settingsAudioButtons[1]->setPosition(sX, 360.0f);
-        settingsAudioButtons[1]->setSize(sW, 42.0f);
-    }
-    if (sliderBgm) {
-        sliderBgm->setPosition(sX, 444.0f);
-        sliderBgm->setWidth(sW);
-    }
-
-    float sbY = 534.0f;
-    float sbW = 80.0f;
-    float sbGap = 12.0f;
-    for (size_t i = 0; i < soundboardButtons.size(); ++i) {
-        soundboardButtons[i]->setPosition(sX + i * (sbW + sbGap), sbY);
-        soundboardButtons[i]->setSize(sbW, 44.0f);
+    {
+        const float n = static_cast<float>(soundboardButtons.size());
+        const float gap = 10.0f;
+        const float sbW = n > 0 ? (SL::CW - 40.0f - gap * (n - 1.0f)) / n : 0.0f;
+        for (size_t i = 0; i < soundboardButtons.size(); ++i) {
+            soundboardButtons[i]->setPosition(cx + 20.0f + i * (sbW + gap), SL::SB_Y + 50.0f);
+            soundboardButtons[i]->setSize(sbW, 40.0f);
+        }
     }
 
-    // Tab 2: Gameplay (Balanced 3x2 columns & proper clearances)
-    float gpCol1X = 415.0f + offX;
-    float gpCol2X = 735.0f + offX;
-    float gpW = 310.0f;
-    float gpH = 42.0f;
-    float gpRow0 = 196.0f;
-    float gpRow1 = 252.0f;
-    float gpRow2 = 308.0f;
-    if (settingsGameplayButtons.size() >= 3) {
-        settingsGameplayButtons[0]->setPosition(gpCol1X, gpRow0); // Tốc độ AI
-        settingsGameplayButtons[0]->setSize(gpW, gpH);
-        settingsGameplayButtons[1]->setPosition(gpCol1X, gpRow1); // Báo chiếu
-        settingsGameplayButtons[1]->setSize(gpW, gpH);
-        settingsGameplayButtons[2]->setPosition(gpCol1X, gpRow2); // Gợi ý nước
-        settingsGameplayButtons[2]->setSize(gpW, gpH);
-    }
+    // Lối chơi: 2 cột x 3 thẻ, nút giá trị nằm bên phải mỗi thẻ
     if (settingsGameplayButtons.size() >= 6) {
-        settingsGameplayButtons[4]->setPosition(gpCol2X, gpRow0); // Tọa độ bàn
-        settingsGameplayButtons[4]->setSize(gpW, gpH);
-        settingsGameplayButtons[3]->setPosition(gpCol2X, gpRow1); // Nước vừa đi
-        settingsGameplayButtons[3]->setSize(gpW, gpH);
-        settingsGameplayButtons[5]->setPosition(gpCol2X, gpRow2); // Hiển thị (Fullscreen)
-        settingsGameplayButtons[5]->setSize(gpW, gpH);
+        const int order[6] = { 0, 1, 2, 4, 3, 5 };
+        for (int slot = 0; slot < 6; ++slot) {
+            float x = SL::gpColX(slot / 3) + offX;
+            float y = SL::gpRowY(slot % 3);
+            auto& b = settingsGameplayButtons[order[slot]];
+            b->setPosition(x + SL::GP_COL_W - 14.0f - SL::GP_VAL_W, y + (SL::GP_H - SL::GP_VAL_H) / 2.0f);
+            b->setSize(SL::GP_VAL_W, SL::GP_VAL_H);
+        }
     }
 
-    // Tab 3: Language (Compact Language Cards without descriptions)
-    if (settingsLanguageButtons.size() >= 2) {
-        float langCardW = 330.0f;
-        float langCardH = 145.0f;
-        float langCardY = 245.0f;
-        settingsLanguageButtons[0]->setPosition(397.0f + offX, langCardY);
-        settingsLanguageButtons[0]->setSize(langCardW, langCardH);
-        settingsLanguageButtons[1]->setPosition(743.0f + offX, langCardY);
-        settingsLanguageButtons[1]->setSize(langCardW, langCardH);
+    // Ngôn ngữ: cả thẻ là vùng nhấp
+    for (size_t i = 0; i < settingsLanguageButtons.size() && i < 2; ++i) {
+        settingsLanguageButtons[i]->setPosition(SL::gpColX(static_cast<int>(i)) + offX, SL::LANG_Y);
+        settingsLanguageButtons[i]->setSize(SL::GP_COL_W, SL::LANG_H);
     }
 
-    // Tab 4: Controls (3 Bamboo Presets + 7 Keybinding Slots)
-    float pW = 98.0f;
-    float pGap = 8.0f;
-    float pX = 415.0f + offX;
+    // Điều khiển: 3 bộ phím sẵn có + 7 ô đổi phím (2 cột)
     if (settingsControlButtons.size() >= 10) {
-        settingsControlButtons[7]->setPosition(pX, 184.0f);
-        settingsControlButtons[7]->setSize(pW, 40.0f);
-        settingsControlButtons[8]->setPosition(pX + pW + pGap, 184.0f);
-        settingsControlButtons[8]->setSize(pW, 40.0f);
-        settingsControlButtons[9]->setPosition(pX + (pW + pGap) * 2.0f, 184.0f);
-        settingsControlButtons[9]->setSize(pW, 40.0f);
-
-        float kCol1X = 415.0f + offX;
-        float kCol2X = 735.0f + offX;
-        float kW = 310.0f;
-        float kH = 40.0f;
-        float kStep = 50.0f;
-        for (int a = 0; a < 4; ++a) {
-            settingsControlButtons[a]->setPosition(kCol1X, 274.0f + a * kStep);
-            settingsControlButtons[a]->setSize(kW, kH);
+        const float pW = 110.0f, pH = 36.0f, pGap = 10.0f;
+        float pX = cx + SL::CW - 18.0f - (3.0f * pW + 2.0f * pGap);
+        float pY = SL::CT_PRE_Y + (SL::CT_PRE_H - pH) / 2.0f;
+        for (int k = 0; k < 3; ++k) {
+            settingsControlButtons[7 + k]->setPosition(pX + k * (pW + pGap), pY);
+            settingsControlButtons[7 + k]->setSize(pW, pH);
         }
-        for (int a = 4; a < 7; ++a) {
-            settingsControlButtons[a]->setPosition(kCol2X, 274.0f + (a - 4) * kStep);
+        const float kGap = 16.0f;
+        const float kW = (SL::CW - 40.0f - kGap) / 2.0f;
+        const float kH = 38.0f, kStep = 46.0f;
+        const float kY0 = SL::CT_KEY_Y + 44.0f;
+        for (int a = 0; a < 7; ++a) {
+            int col = (a < 4) ? 0 : 1;
+            int row = (a < 4) ? a : a - 4;
+            settingsControlButtons[a]->setPosition(cx + 20.0f + col * (kW + kGap), kY0 + row * kStep);
             settingsControlButtons[a]->setSize(kW, kH);
         }
     }
 
-    // Bottom action buttons in right panel (Centered at bottom baseline Y = 645)
+    // Hai nút cuối bảng
     if (settingsBottomButtons.size() >= 2) {
         float bY = 645.0f;
         float bW = 220.0f;
@@ -1046,16 +1054,9 @@ void GameManager::khoiTaoNutTrongGame() {
     inGameMenuButtons.clear();
 
     // 1. In-game Left Panel Action Buttons (Player 1 / Red)
-    // Row 1 (Y=308): Draw & Resign for Player 1 (Red)
+    // Row 1: Resign for Player 1 (Red), full card width (no draw offer)
     if (cheDoChoi != CheDoChoi::VOI_MAY || aiPlayerSide == Mau::DO) {
-        auto btnDraw = std::make_unique<Button>(26.0f, 262.0f, 115.0f, 36.0f, Loc::get(LocKey::DRAW_OFFER), font, [this]() {
-            thucHienXinHoa(Mau::DO);
-        });
-        btnDraw->setCharacterSize(14);
-        btnDraw->setColors(sf::Color(45, 52, 65, 240), sf::Color(65, 80, 105, 255), sf::Color(35, 40, 52, 255));
-        inGameButtons.push_back(std::move(btnDraw));
-
-        auto btnResign = std::make_unique<Button>(151.0f, 262.0f, 115.0f, 36.0f, Loc::get(LocKey::SURRENDER), font, [this]() {
+        auto btnResign = std::make_unique<Button>(26.0f, 262.0f, 240.0f, 36.0f, Loc::get(LocKey::SURRENDER), font, [this]() {
             thucHienDauHang(Mau::DO);
         });
         btnResign->setCharacterSize(14);
@@ -1083,16 +1084,9 @@ void GameManager::khoiTaoNutTrongGame() {
     inGameButtons.push_back(std::move(btnOpen));
 
     // 2. In-game Right Panel Action Buttons (Player 2 / Black)
-    // Row 1 (Y=308): Draw & Resign for Player 2 (Black)
+    // Row 1: Resign for Player 2 (Black), full card width (no draw offer)
     if (cheDoChoi != CheDoChoi::VOI_MAY || aiPlayerSide == Mau::DEN) {
-        auto btnDrawP2 = std::make_unique<Button>(934.0f, 262.0f, 115.0f, 36.0f, Loc::get(LocKey::DRAW_OFFER), font, [this]() {
-            thucHienXinHoa(Mau::DEN);
-        });
-        btnDrawP2->setCharacterSize(14);
-        btnDrawP2->setColors(sf::Color(45, 52, 65, 240), sf::Color(65, 80, 105, 255), sf::Color(35, 40, 52, 255));
-        inGameRightButtons.push_back(std::move(btnDrawP2));
-
-        auto btnResignP2 = std::make_unique<Button>(1059.0f, 262.0f, 115.0f, 36.0f, Loc::get(LocKey::SURRENDER), font, [this]() {
+        auto btnResignP2 = std::make_unique<Button>(934.0f, 262.0f, 240.0f, 36.0f, Loc::get(LocKey::SURRENDER), font, [this]() {
             thucHienDauHang(Mau::DEN);
         });
         btnResignP2->setCharacterSize(14);
@@ -1116,68 +1110,40 @@ void GameManager::khoiTaoNutTrongGame() {
     btnDeclineDraw->setCharacterSize(15);
     btnDeclineDraw->setColors(sf::Color(95, 45, 45, 250), sf::Color(135, 65, 65, 255), sf::Color(75, 35, 35, 255));
 
-    // 2. Pause Modal Buttons (Modal centered at X=380, Y=222, W=440, H=356)
+    // 2. Pause menu (quân lệnh): five full-width rows in the right column.
+    //    Geometry lives in PauseLayout so the drawn rect and the hit-test match.
     sf::Font& fBtn = getMenuFont(vi, true);
+    auto themNutTamDung = [&](int row, const std::string& label, TQ::ButtonKind kind,
+                              std::function<void()> onClick) {
+        auto b = std::make_unique<Button>(PauseLayout::COL_X,
+            PauseLayout::BTN_Y + PauseLayout::BTN_STEP * static_cast<float>(row),
+            PauseLayout::COL_W, PauseLayout::BTN_H, label, fBtn, std::move(onClick));
+        b->setCharacterSize(16);
+        b->setKind(kind);
+        inGameMenuButtons.push_back(std::move(b));
+    };
 
-    const float btnX = 425.0f;
-    const float btnW = 350.0f;
-    const float splitW = 170.0f;
-    const float splitGap = 10.0f;
-    const float splitX2 = btnX + splitW + splitGap; // 605.0f
-
-    // Row 0 (Y=324): Large Primary Resume button (350 x 42px)
-    auto btnResume = std::make_unique<Button>(btnX, 324.0f, btnW, 42.0f, Loc::get(LocKey::RESUME), fBtn, [this]() {
+    themNutTamDung(0, Loc::get(LocKey::RESUME), TQ::ButtonKind::PRIMARY, [this]() {
         dongMenuPopUp();
     });
-    btnResume->setCharacterSize(15);
-    btnResume->setColors(sf::Color(255, 235, 160), sf::Color(255, 255, 225), sf::Color(230, 195, 90));
-    btnResume->setKind(TQ::ButtonKind::PRIMARY);
-    inGameMenuButtons.push_back(std::move(btnResume));
-
-    // Row 1 (Y=374): New Game (170 x 38px) & Offer Draw (170 x 38px)
-    auto btnNew = std::make_unique<Button>(btnX, 374.0f, splitW, 38.0f, Loc::get(LocKey::NEW_GAME), fBtn, [this]() {
+    themNutTamDung(1, Loc::get(LocKey::NEW_GAME), TQ::ButtonKind::SECONDARY, [this]() {
         dongMenuPopUp();
         batDauTroChoiMoi(cheDoChoi);
     });
-    btnNew->setCharacterSize(14);
-    btnNew->setColors(sf::Color(250, 225, 155), sf::Color(255, 255, 220), sf::Color(220, 185, 90));
-    inGameMenuButtons.push_back(std::move(btnNew));
-
-    auto btnDrawOffer = std::make_unique<Button>(splitX2, 374.0f, splitW, 38.0f, Loc::get(LocKey::DRAW_OFFER), fBtn, [this]() {
-        dongMenuPopUp();
-        thucHienXinHoa();
-    });
-    btnDrawOffer->setCharacterSize(14);
-    btnDrawOffer->setColors(sf::Color(250, 225, 155), sf::Color(255, 255, 220), sf::Color(220, 185, 90));
-    inGameMenuButtons.push_back(std::move(btnDrawOffer));
-
-    // Row 2 (Y=420): Save Game (170 x 38px) & Settings (170 x 38px)
-    auto btnSave = std::make_unique<Button>(btnX, 420.0f, splitW, 38.0f, Loc::get(LocKey::SAVE_GAME), fBtn, [this]() {
+    themNutTamDung(2, Loc::get(LocKey::SAVE_GAME), TQ::ButtonKind::SECONDARY, [this]() {
         dongMenuPopUp();
         thucHienLuuGame();
     });
-    btnSave->setCharacterSize(14);
-    btnSave->setColors(sf::Color(250, 225, 155), sf::Color(255, 255, 220), sf::Color(220, 185, 90));
-    inGameMenuButtons.push_back(std::move(btnSave));
-
-    auto btnSettings = std::make_unique<Button>(splitX2, 420.0f, splitW, 38.0f, vi ? "Cài Đặt" : "Settings", fBtn, [this]() {
+    themNutTamDung(3, vi ? "Cài đặt" : "Settings", TQ::ButtonKind::SECONDARY, [this]() {
         dongMenuPopUp();
         moMenuCaiDat(TrangThai::DANG_CHOI);
         soundManager.play(SoundType::CLICK);
     });
-    btnSettings->setCharacterSize(14);
-    btnSettings->setColors(sf::Color(250, 225, 155), sf::Color(255, 255, 220), sf::Color(220, 185, 90));
-    inGameMenuButtons.push_back(std::move(btnSettings));
-
-    // Row 3 (Y=466): Main Menu (350 x 42px)
-    auto btnQuit = std::make_unique<Button>(btnX, 466.0f, btnW, 42.0f, Loc::get(LocKey::BACK_MENU), fBtn, [this]() {
+    themNutTamDung(4, Loc::get(LocKey::BACK_MENU), TQ::ButtonKind::DANGER, [this]() {
         dongMenuPopUp();
         matchMenuTuDangChoi = false;
         quayLaiMenu();
     });
-    btnQuit->setCharacterSize(15);
-    btnQuit->setColors(sf::Color(255, 210, 180), sf::Color(255, 240, 225), sf::Color(220, 140, 120));
-    inGameMenuButtons.push_back(std::move(btnQuit));
 }
 
 void GameManager::khoiTaoNutPopup() {
@@ -2043,7 +2009,7 @@ void GameManager::xuLyClickChuot(const sf::Vector2i& viTri) {
                 }
             }
             if (!clickedInside) {
-                sf::FloatRect modalRect(380.0f, 222.0f, 440.0f, 356.0f);
+                sf::FloatRect modalRect = PauseLayout::rect();
                 if (!modalRect.contains(static_cast<float>(viTri.x), static_cast<float>(viTri.y))) {
                     dongMenuPopUp();
                 }
@@ -4844,139 +4810,119 @@ void GameManager::vePopupKetThuc() {
 }
 
 void GameManager::veMenuPopUpInGame() {
-    FantasyUI::get().drawFullDimOverlay(window, sf::Color(10, 8, 12, 180));
-
-    // Modal centered at X=380, Y=222, W=440, H=356 (Strictly <= 480px, 0 dead space)
-    const float dw = 440.0f;
-    const float dh = 356.0f;
-    const float dx = (1200.0f - dw) / 2.0f; // 380.0f
-    const float dy = (800.0f - dh) / 2.0f;  // 222.0f
-
-    // 1. Modal background - Oriental Ebony Wood with Inset Velvet
-    FantasyUI::get().drawPanel(window, sf::FloatRect(dx, dy, dw, dh), OrientalPanelStyle::EBONY_WOOD);
-
-    sf::RectangleShape inner(sf::Vector2f(dw - 20.0f, dh - 20.0f));
-    inner.setPosition(dx + 10.0f, dy + 10.0f);
-    inner.setFillColor(sf::Color(22, 16, 12, 230));
-    inner.setOutlineThickness(1.2f);
-    inner.setOutlineColor(sf::Color(145, 105, 50, 160));
-    window.draw(inner);
-
-    ve4GocLuaChon(window, sf::Vector2f(dx + 10.0f, dy + 10.0f), sf::Vector2f(dw - 20.0f, dh - 20.0f), 2.0f, 1.2f);
+    // Menu tạm dừng kiểu "quân lệnh": cờ hiệu đỏ son bên trái ghi 休戰 (đình chiến),
+    // cột lệnh bên phải; mỗi nút có ấn triện chữ Hán. Toàn bộ màu phẳng.
+    using namespace PauseLayout;
+    FantasyUI::get().drawFullDimOverlay(window, sf::Color(10, 8, 12, 185));
 
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
     sf::Font& fBold = getMenuFont(tiengViet, true);
+    const bool hasHan = !fontHan.getInfo().family.empty();
 
-    // 2. Header Tablet - Lacquer Red Banner with Gold Cloud Corners (W=300, H=36 at Y=238)
-    float tw = 300.0f;
-    float th = 36.0f;
-    float tx = (1200.0f - tw) / 2.0f;
-    float ty = dy + 16.0f;
+    auto drawText = [&](const sf::String& str, const sf::Font& f, unsigned size, sf::Color col,
+                        float x, float y, int align /* -1 trái, 0 giữa */, bool shadow) {
+        sf::Text tx;
+        tx.setFont(f);
+        tx.setCharacterSize(size);
+        tx.setStyle(sf::Text::Bold);
+        tx.setString(str);
+        sf::FloatRect b = tx.getLocalBounds();
+        float ox = (align < 0) ? b.left : b.left + b.width / 2.0f;
+        tx.setOrigin(std::round(ox), std::round(b.top + b.height / 2.0f));
+        if (shadow) {
+            sf::Text sh = tx;
+            sh.setFillColor(TQ::SHADOW);
+            sh.setPosition(std::round(x) + 2.0f, std::round(y) + 2.0f);
+            window.draw(sh);
+        }
+        tx.setFillColor(col);
+        tx.setPosition(std::round(x), std::round(y));
+        window.draw(tx);
+    };
+    auto drawHan = [&](const wchar_t* glyph, const char* fallback, unsigned size, sf::Color col,
+                       float x, float y) {
+        if (hasHan) drawText(sf::String(glyph), fontHan, size, col, x, y, 0, false);
+        else drawText(toUtf8(fallback), fBold, size / 2, col, x, y, 0, false);
+    };
 
-    sf::RectangleShape titlePlate(sf::Vector2f(tw, th));
-    titlePlate.setPosition(tx, ty);
-    titlePlate.setFillColor(sf::Color(140, 24, 18, 240));
-    titlePlate.setOutlineThickness(1.8f);
-    titlePlate.setOutlineColor(sf::Color(225, 180, 80));
-    window.draw(titlePlate);
+    // 1. Khung sơn mài
+    TQ::lacquerPanel(window, rect());
 
-    ve4GocLuaChon(window, sf::Vector2f(tx, ty), sf::Vector2f(tw, th), 1.5f, 1.1f);
-
-    sf::Text tTitle;
-    tTitle.setFont(fBold);
-    tTitle.setCharacterSize(16);
-    tTitle.setStyle(sf::Text::Bold);
-    tTitle.setString(toUtf8(tiengViet ? "• TẠM DỪNG TRẬN ĐẤU •" : "• MATCH PAUSED •"));
-    tTitle.setFillColor(sf::Color(255, 240, 190));
-    sf::FloatRect tb = tTitle.getLocalBounds();
-    tTitle.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-
-    sf::Text tTitleShadow = tTitle;
-    tTitleShadow.setFillColor(sf::Color(10, 4, 4, 220));
-    tTitleShadow.setPosition(std::round(1200.0f / 2.0f) + 1.2f, std::round(ty + th / 2.0f) + 1.2f);
-    window.draw(tTitleShadow);
-
-    tTitle.setPosition(std::round(1200.0f / 2.0f), std::round(ty + th / 2.0f));
-    window.draw(tTitle);
-
-    // 3. Match Status Inset Badge (Y=282, H=30, W=350)
-    float sw = 350.0f;
-    float sh = 30.0f;
-    float sx = (1200.0f - sw) / 2.0f;
-    float sy = dy + 60.0f;
-
-    sf::RectangleShape statusPlate(sf::Vector2f(sw, sh));
-    statusPlate.setPosition(sx, sy);
-    statusPlate.setFillColor(sf::Color(18, 24, 22, 235));
-    statusPlate.setOutlineThickness(1.2f);
-    statusPlate.setOutlineColor(sf::Color(70, 115, 85, 180));
-    window.draw(statusPlate);
-
-    ve4GocLuaChon(window, sf::Vector2f(sx, sy), sf::Vector2f(sw, sh), 1.0f, 1.0f);
-
-    bool isRed = (banCo.getLuotChoi() == Mau::DO);
-    float discRadius = 9.0f;
-    sf::Vector2f discCenter(sx + 20.0f, sy + sh / 2.0f);
-
-    sf::CircleShape disc(discRadius);
-    disc.setOrigin(discRadius, discRadius);
-    disc.setPosition(discCenter);
-    disc.setFillColor(isRed ? sf::Color(165, 25, 20) : sf::Color(26, 32, 42));
-    disc.setOutlineThickness(1.2f);
-    disc.setOutlineColor(isRed ? sf::Color(245, 215, 120) : sf::Color(170, 200, 240));
-    window.draw(disc);
-
-    sf::Text discSymbol;
-    discSymbol.setFont(fBold);
-    discSymbol.setCharacterSize(10);
-    discSymbol.setStyle(sf::Text::Bold);
-    discSymbol.setString(toUtf8(isRed ? "帥" : "將"));
-    discSymbol.setFillColor(isRed ? sf::Color(255, 240, 190) : sf::Color(230, 245, 255));
-    sf::FloatRect dsb = discSymbol.getLocalBounds();
-    discSymbol.setOrigin(std::round(dsb.left + dsb.width / 2.0f), std::round(dsb.top + dsb.height / 2.0f));
-    discSymbol.setPosition(discCenter.x, discCenter.y - 1.0f);
-    window.draw(discSymbol);
-
-    std::string turnName = isRed
-        ? (tiengViet ? "Lượt đi: Bên Đỏ (Tiên)" : "Turn: Red (1st)")
-        : (tiengViet ? "Lượt đi: Bên Đen (Hậu)" : "Turn: Black (2nd)");
-    int moveCount = static_cast<int>(banCo.getLichSuNuocDi().size() + 1);
-    std::string moveStr = (tiengViet ? "  •  Nước thứ: " : "  •  Move: ") + std::to_string(moveCount);
-
-    sf::Text tStatus;
-    tStatus.setFont(fBold);
-    tStatus.setCharacterSize(13);
-    tStatus.setStyle(sf::Text::Bold);
-    tStatus.setString(toUtf8(turnName + moveStr));
-    tStatus.setFillColor(isRed ? sf::Color(255, 225, 160) : sf::Color(215, 235, 255));
-    sf::FloatRect stb = tStatus.getLocalBounds();
-    tStatus.setOrigin(0.0f, std::round(stb.top + stb.height / 2.0f));
-    tStatus.setPosition(sx + 38.0f, std::round(sy + sh / 2.0f - 1.0f));
-
-    sf::Text tStatusShadow = tStatus;
-    tStatusShadow.setFillColor(sf::Color(0, 0, 0, 200));
-    tStatusShadow.setPosition(tStatus.getPosition().x + 1.0f, tStatus.getPosition().y + 1.0f);
-    window.draw(tStatusShadow);
-    window.draw(tStatus);
-
-    // 4. Draw interactive Pause Menu Buttons
-    for (auto& btn : inGameMenuButtons) {
-        btn->draw(window);
+    // 2. Cờ hiệu đỏ son (đuôi én ở đáy)
+    const float fx = X + 16.0f;
+    const float fy = Y + 22.0f;
+    const float fw = FLAG_W;
+    const float fh = H - 44.0f;
+    const float fcx = fx + fw / 2.0f;
+    TQ::fillRect(window, fx - 6.0f, fy - 8.0f, fw + 12.0f, 6.0f, TQ::BRONZE);      // cán cờ
+    TQ::fillRect(window, fx - 10.0f, fy - 10.0f, 8.0f, 10.0f, TQ::GOLD);           // đầu cán
+    TQ::fillRect(window, fx + fw + 2.0f, fy - 10.0f, 8.0f, 10.0f, TQ::GOLD);
+    TQ::fillRect(window, fx + 3.0f, fy + 3.0f, fw, fh, TQ::SHADOW);
+    TQ::fillRect(window, fx, fy, fw, fh, TQ::CINNABAR);
+    TQ::strokeRect(window, fx, fy, fw, fh, 2.0f, TQ::BRONZE);
+    TQ::strokeRect(window, fx + 7.0f, fy + 7.0f, fw - 14.0f, fh - 40.0f, 1.0f, TQ::withAlpha(TQ::GOLD, 140));
+    {
+        sf::ConvexShape notch(3);   // khía đuôi én, cùng màu nền panel
+        notch.setPoint(0, sf::Vector2f(fx + 2.0f, fy + fh + 1.0f));
+        notch.setPoint(1, sf::Vector2f(fx + fw - 2.0f, fy + fh + 1.0f));
+        notch.setPoint(2, sf::Vector2f(fcx, fy + fh - 24.0f));
+        notch.setFillColor(TQ::INK);
+        window.draw(notch);
     }
 
-    // 5. Minimal Footer Prompt (Y = dy + dh - 20 = 558)
-    sf::Text tHint;
-    tHint.setFont(fBold);
-    tHint.setCharacterSize(13);
-    tHint.setStyle(sf::Text::Bold);
-    tHint.setString(toUtf8(tiengViet
-        ? "ESC hoặc click ngoài để tiếp tục"
-        : "Press ESC or click outside to resume"));
-    tHint.setFillColor(sf::Color(210, 185, 135, 220));
-    sf::FloatRect hb = tHint.getLocalBounds();
-    tHint.setOrigin(std::round(hb.left + hb.width / 2.0f), std::round(hb.top + hb.height / 2.0f));
-    tHint.setPosition(std::round(1200.0f / 2.0f), std::round(dy + dh - 20.0f));
-    window.draw(tHint);
+    drawHan(L"休", "TẠM", 50, TQ::GOLD, fcx, fy + 52.0f);
+    drawHan(L"戰", "DỪNG", 50, TQ::GOLD, fcx, fy + 116.0f);
+    TQ::fillRect(window, fcx - 22.0f, fy + 156.0f, 44.0f, 2.0f, TQ::withAlpha(TQ::GOLD, 170));
+
+    // Ấn lượt đi: quân tướng của bên đang đi
+    const bool isRed = (banCo.getLuotChoi() == Mau::DO);
+    const float sealY = fy + 200.0f;
+    sf::CircleShape disc(21.0f);
+    disc.setOrigin(21.0f, 21.0f);
+    disc.setPosition(fcx, sealY);
+    disc.setFillColor(isRed ? TQ::SILK : TQ::INDIGO);
+    disc.setOutlineThickness(2.0f);
+    disc.setOutlineColor(TQ::GOLD);
+    window.draw(disc);
+    drawHan(isRed ? L"帥" : L"將", isRed ? "ĐỎ" : "ĐEN", 26,
+            isRed ? TQ::CINNABAR : TQ::INDIGO_TEXT, fcx, sealY - 1.0f);
+
+    int moveCount = static_cast<int>(banCo.getLichSuNuocDi().size() + 1);
+    drawText(toUtf8(isRed ? (tiengViet ? "BÊN ĐỎ ĐI" : "RED MOVES") : (tiengViet ? "BÊN ĐEN ĐI" : "BLACK MOVES")),
+             fBold, 12, TQ::IVORY, fcx, sealY + 38.0f, 0, true);
+    drawText(toUtf8((tiengViet ? "Nước thứ " : "Move ") + std::to_string(moveCount)),
+             fBold, 12, TQ::withAlpha(TQ::SILK, 210), fcx, sealY + 58.0f, 0, false);
+
+    // 3. Cột lệnh: tiêu đề + đường kẻ đồng
+    drawText(toUtf8(tiengViet ? "TẠM DỪNG TRẬN ĐẤU" : "MATCH PAUSED"), fBold, 22, TQ::GOLD,
+             COL_X, Y + 42.0f, -1, true);
+    drawText(toUtf8(tiengViet ? "Hưu chiến — chủ tướng hạ quân lệnh" : "Ceasefire — the general gives orders"),
+             fBold, 13, TQ::MUTED, COL_X, Y + 70.0f, -1, false);
+    TQ::fillRect(window, COL_X, Y + 86.0f, COL_W, 1.0f, TQ::BRONZE_DIM);
+    TQ::fillRect(window, COL_X, Y + 85.0f, 48.0f, 3.0f, TQ::BRONZE);
+
+    // 4. Nút lệnh + ấn triện chữ Hán bên trái mỗi nút
+    static const wchar_t* kSeal[BTN_COUNT] = { L"續", L"新", L"存", L"設", L"歸" };
+    static const char* kSealFallback[BTN_COUNT] = { ">", "+", "S", "*", "<" };
+    for (size_t i = 0; i < inGameMenuButtons.size(); ++i) {
+        auto& btn = inGameMenuButtons[i];
+        btn->draw(window);
+        if (i >= static_cast<size_t>(BTN_COUNT)) continue;
+        sf::Vector2f p = btn->getPosition();
+        sf::Vector2f s = btn->getSize();
+        const float q = s.y - 14.0f;
+        const float qx = p.x + 8.0f;
+        const float qy = p.y + 7.0f;
+        const bool hot = btn->isHovered();
+        TQ::fillRect(window, qx, qy, q, q, TQ::INK_DEEP);
+        TQ::strokeRect(window, qx, qy, q, q, 1.0f, hot ? TQ::GOLD : TQ::BRONZE_DIM);
+        sf::Color gc = (btn->getKind() == TQ::ButtonKind::DANGER) ? TQ::RED_TEXT : TQ::GOLD;
+        drawHan(kSeal[i], kSealFallback[i], 20, gc, qx + q / 2.0f, qy + q / 2.0f - 1.0f);
+    }
+
+    // 5. Gợi ý cuối
+    drawText(toUtf8(tiengViet ? "ESC hoặc bấm ra ngoài để tiếp tục" : "ESC or click outside to resume"),
+             fBold, 12, TQ::withAlpha(TQ::MUTED, 220), COL_X + COL_W / 2.0f, Y + H - 26.0f, 0, false);
 }
 
 void GameManager::veToast() {
@@ -6207,544 +6153,287 @@ void GameManager::veLoadMenu() {
 }
 
 void GameManager::veSettingsMenu() {
+    namespace SL = SettingsLayout;
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
     auto& mAssets = getMenuAssets();
     sf::Font& fTitle = tiengViet ? fontVnBold : fontEnBold;
     sf::Font& f = mAssets.vnFontLoaded ? mAssets.vnFont : font;
     sf::Font& fBold = mAssets.fontBoldLoaded ? mAssets.fontBold : fontBold;
-    auto& am = AssetManager::get();
 
-    // 1. Subtle Dim Backdrop over High-Res Landscape
+    // Chữ một dòng (màu phẳng + bóng khối 1px). align: 0 trái, 1 giữa, 2 phải.
+    auto drawLabel = [&](const std::string& s, sf::Font& fo, unsigned int size, sf::Color col,
+                         float x, float cy, int align) {
+        sf::Text tx;
+        tx.setFont(fo);
+        tx.setString(toUtf8(s));
+        tx.setCharacterSize(size);
+        tx.setStyle(sf::Text::Bold);
+        sf::FloatRect b = tx.getLocalBounds();
+        float ox = (align == 0) ? b.left : (align == 1 ? b.left + b.width / 2.0f : b.left + b.width);
+        tx.setOrigin(std::round(ox), std::round(b.top + b.height / 2.0f));
+        tx.setPosition(std::round(x) + 1.0f, std::round(cy) + 1.0f);
+        tx.setFillColor(sf::Color(0, 0, 0, 160));
+        window.draw(tx);
+        tx.setPosition(std::round(x), std::round(cy));
+        tx.setFillColor(col);
+        window.draw(tx);
+    };
+
+    // Thẻ cài đặt: ô chìm sơn mài + góc hoa văn đồng (màu phẳng).
+    auto drawCard = [&](sf::FloatRect r, bool active) {
+        TQ::fillRect(window, r.left + 2, r.top + 3, r.width, r.height, TQ::SHADOW);
+        TQ::fillRect(window, r.left, r.top, r.width, r.height, active ? TQ::INK_RAISED : TQ::INK_DEEP);
+        TQ::strokeRect(window, r.left, r.top, r.width, r.height, active ? 2.0f : 1.0f,
+                       active ? TQ::GOLD : TQ::BRONZE_DIM);
+        TQ::fretCorners(window, r.left + 3, r.top + 3, r.width - 6, r.height - 6, 4.0f,
+                        active ? TQ::GOLD : TQ::BRONZE_DIM);
+    };
+
+    // 1. Nền mờ phẳng
     FantasyUI::get().drawFullDimOverlay(window, sf::Color(10, 8, 12, 190));
 
-    // Smoothstep transition progress
     float t = settingsSlideProgress * settingsSlideProgress * (3.0f - 2.0f * settingsSlideProgress);
 
-    // 2. Left / Center Panel Geometry (Smooth Master-Detail Sliding Drawer)
+    // 2. Cột danh mục (giữa màn hình -> trượt sang trái)
     float panelX = lerpVal(360.0f, 110.0f, t);
     float panelY = lerpVal(150.0f, 85.0f, t);
     float panelW = lerpVal(480.0f, 250.0f, t);
     float panelH = lerpVal(440.0f, 635.0f, t);
 
-    // Draw Left/Center Panel
-    FantasyUI::get().drawPanel(window, sf::FloatRect(panelX, panelY, panelW, panelH), OrientalPanelStyle::EBONY_WOOD);
+    TQ::lacquerPanel(window, sf::FloatRect(panelX, panelY, panelW, panelH));
 
-    sf::RectangleShape leftInner(sf::Vector2f(panelW - 16.0f, panelH - 16.0f));
-    leftInner.setPosition(panelX + 8.0f, panelY + 8.0f);
-    leftInner.setFillColor(sf::Color(22, 16, 12, 235));
-    leftInner.setOutlineThickness(1.2f);
-    leftInner.setOutlineColor(sf::Color(160, 120, 55, 170));
-    window.draw(leftInner);
-    ve4GocLuaChon(window, sf::Vector2f(panelX + 8.0f, panelY + 8.0f), sf::Vector2f(panelW - 16.0f, panelH - 16.0f), 1.2f, 1.2f);
-
-    // Header inside Left/Center panel (Clean titles without glyph squares)
-    if (t < 0.5f) {
-        sf::Text titleText;
-        titleText.setFont(fTitle);
-        titleText.setString(toUtf8(tiengViet ? "CHỌN MỤC THIẾT LẬP" : "SELECT CATEGORY"));
-        titleText.setCharacterSize(16);
-        titleText.setStyle(sf::Text::Bold);
-        titleText.setFillColor(sf::Color(255, 225, 130));
-        sf::FloatRect tb = titleText.getLocalBounds();
-        titleText.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-        titleText.setPosition(panelX + panelW / 2.0f, panelY + 28.0f);
-        window.draw(titleText);
-
-        sf::RectangleShape sep(sf::Vector2f(panelW - 60.0f, 1.5f));
-        sep.setPosition(panelX + 30.0f, panelY + 44.0f);
-        sep.setFillColor(sf::Color(170, 130, 60, 180));
-        window.draw(sep);
-    } else {
-        sf::Text catTitle;
-        catTitle.setFont(fTitle);
-        catTitle.setString(toUtf8(tiengViet ? "THIẾT LẬP" : "SETTINGS"));
-        catTitle.setCharacterSize(17);
-        catTitle.setStyle(sf::Text::Bold);
-        catTitle.setFillColor(sf::Color(255, 225, 130));
-        sf::FloatRect cb = catTitle.getLocalBounds();
-        catTitle.setOrigin(std::round(cb.left + cb.width / 2.0f), std::round(cb.top + cb.height / 2.0f));
-        catTitle.setPosition(panelX + panelW / 2.0f, panelY + 28.0f);
-        window.draw(catTitle);
-
-        sf::RectangleShape sep(sf::Vector2f(panelW - 40.0f, 1.5f));
-        sep.setPosition(panelX + 20.0f, panelY + 44.0f);
-        sep.setFillColor(sf::Color(170, 130, 60, 180));
-        window.draw(sep);
-    }
-
-    // Draw the 4 Category Buttons with authentic Chinese pixel art icons
-    const TextureId categoryIconIds[4] = {
-        TextureId::ICON_TAB_SOUND,
-        TextureId::ICON_TAB_GAMEPLAY,
-        TextureId::ICON_TAB_LANGUAGE,
-        TextureId::ICON_TAB_CONTROLS
-    };
+    std::string leftTitle = (t < 0.5f) ? (tiengViet ? "CHỌN MỤC THIẾT LẬP" : "SELECT CATEGORY")
+                                       : (tiengViet ? "THIẾT LẬP" : "SETTINGS");
+    drawLabel(leftTitle, fTitle, 17, TQ::GOLD, panelX + panelW / 2.0f, panelY + 30.0f, 1);
+    TQ::fillRect(window, panelX + 24.0f, panelY + 48.0f, panelW - 48.0f, 1.0f, TQ::BRONZE_DIM);
 
     for (size_t i = 0; i < settingsTabButtons.size() && i < 4; ++i) {
         bool isActive = (static_cast<int>(activeSettingsTab) == static_cast<int>(i));
         sf::Vector2f pos = settingsTabButtons[i]->getPosition();
         sf::Vector2f sz = settingsTabButtons[i]->getSize();
         bool isHovered = settingsTabButtons[i]->isHovered();
-
-        const sf::Texture& iconTex = am.texture(categoryIconIds[i]);
+        sf::FloatRect r(pos.x, pos.y, sz.x, sz.y);
 
         std::string catName;
         if (i == 0) catName = tiengViet ? "ÂM THANH" : "SOUND";
         else if (i == 1) catName = tiengViet ? "LỐI CHƠI" : "GAMEPLAY";
         else if (i == 2) catName = tiengViet ? "NGÔN NGỮ" : "LANGUAGE";
-        else if (i == 3) catName = tiengViet ? "ĐIỀU KHIỂN" : "CONTROLS";
+        else catName = tiengViet ? "ĐIỀU KHIỂN" : "CONTROLS";
 
         if (t < 0.5f) {
-            // Popup giữa màn hình: nút lệnh đỏ son phẳng
-            TQ::flatButton(window, sf::FloatRect(pos.x, pos.y, sz.x, sz.y), TQ::ButtonKind::PRIMARY, isHovered, true);
-
-            // Category text and icon side by side (clean layout)
-            sf::Text catTxt;
-            catTxt.setFont(fTitle);
-            catTxt.setString(toUtf8(catName));
-            catTxt.setCharacterSize(19);
-            catTxt.setStyle(sf::Text::Bold);
-            sf::FloatRect ctb = catTxt.getLocalBounds();
-            catTxt.setOrigin(0.0f, std::round(ctb.top + ctb.height / 2.0f));
-
-            float iconSize = 26.0f;
-            float iconGap = 12.0f;
-            float totalW = iconSize + iconGap + ctb.width;
-            float startX = pos.x + (sz.x - totalW) / 2.0f;
-
-            // Draw Pixel Art Icon
-            if (iconTex.getSize().x > 0) {
-                sf::Sprite iconSp(iconTex);
-                float sc = iconSize / static_cast<float>(iconTex.getSize().x);
-                iconSp.setScale(sc, sc);
-                iconSp.setPosition(startX, pos.y + (sz.y - iconSize) / 2.0f);
-                window.draw(iconSp);
-            }
-
-            catTxt.setFillColor(sf::Color(0, 0, 0, 170));
-            catTxt.setPosition(startX + iconSize + iconGap + 1.0f, pos.y + sz.y / 2.0f + 1.0f);
-            window.draw(catTxt);
-            catTxt.setFillColor(TQ::buttonColors(TQ::ButtonKind::PRIMARY, isHovered, true).text);
-            catTxt.setPosition(startX + iconSize + iconGap, pos.y + sz.y / 2.0f);
-            window.draw(catTxt);
+            // Popup giữa màn hình: nút lệnh đỏ son phẳng, chỉ có chữ
+            TQ::flatButton(window, r, TQ::ButtonKind::PRIMARY, isHovered, true);
+            drawLabel(catName, fTitle, 19, TQ::buttonColors(TQ::ButtonKind::PRIMARY, isHovered, true).text,
+                      pos.x + sz.x / 2.0f, pos.y + sz.y / 2.0f, 1);
         } else {
-            // Slid Left Drawer Column: Vertical master navigation plaques
-            sf::RectangleShape tabPlaque(sz);
-            tabPlaque.setPosition(pos);
-            if (isActive) {
-                tabPlaque.setFillColor(sf::Color(85, 24, 20, 245)); // Vermilion lacquer
-                tabPlaque.setOutlineThickness(2.0f);
-                tabPlaque.setOutlineColor(sf::Color(255, 215, 95)); // Gold border
-            } else if (isHovered) {
-                tabPlaque.setFillColor(sf::Color(48, 32, 22, 250)); // Amber wood
-                tabPlaque.setOutlineThickness(1.5f);
-                tabPlaque.setOutlineColor(sf::Color(225, 180, 80));
-            } else {
-                tabPlaque.setFillColor(sf::Color(28, 20, 15, 235)); // Deep ebony
-                tabPlaque.setOutlineThickness(1.2f);
-                tabPlaque.setOutlineColor(sf::Color(150, 115, 60, 160));
-            }
-            window.draw(tabPlaque);
-
-            if (isActive || isHovered) {
-                ve4GocLuaChon(window, pos, sz, 1.2f, 1.2f);
-            }
-
-            // Draw Pixel Art Icon on Left
-            float iconSize = 24.0f;
-            if (iconTex.getSize().x > 0) {
-                sf::Sprite iconSp(iconTex);
-                float sc = iconSize / static_cast<float>(iconTex.getSize().x);
-                iconSp.setScale(sc, sc);
-                iconSp.setPosition(pos.x + 12.0f, pos.y + (sz.y - iconSize) / 2.0f);
-                window.draw(iconSp);
-            }
-
-            // Tab text
-            sf::Text tabTxt;
-            tabTxt.setFont(fTitle);
-            tabTxt.setString(toUtf8(catName));
-            tabTxt.setCharacterSize(15);
-            tabTxt.setStyle(sf::Text::Bold);
-            sf::FloatRect ttb = tabTxt.getLocalBounds();
-            tabTxt.setOrigin(0.0f, std::round(ttb.top + ttb.height / 2.0f));
-            tabTxt.setPosition(pos.x + 44.0f, pos.y + sz.y / 2.0f);
-            tabTxt.setFillColor(isActive ? sf::Color(255, 248, 195) : (isHovered ? sf::Color(255, 235, 165) : sf::Color(230, 210, 165)));
-            window.draw(tabTxt);
-
-            if (isActive) {
-                // Golden Right Arrow Triangle (Native SFML shape, no unicode glyph)
-                sf::ConvexShape arrow(3);
-                arrow.setPoint(0, sf::Vector2f(pos.x + sz.x - 22.0f, pos.y + sz.y / 2.0f - 6.0f));
-                arrow.setPoint(1, sf::Vector2f(pos.x + sz.x - 14.0f, pos.y + sz.y / 2.0f));
-                arrow.setPoint(2, sf::Vector2f(pos.x + sz.x - 22.0f, pos.y + sz.y / 2.0f + 6.0f));
-                arrow.setFillColor(sf::Color(255, 215, 95));
-                window.draw(arrow);
-            }
+            // Cột trái: mục đang mở = đỏ son + viền vàng, còn lại = sơn mài + viền đồng mờ
+            sf::Color fill = isActive ? TQ::CINNABAR : (isHovered ? TQ::INK_RAISED : TQ::INK);
+            sf::Color border = isActive ? TQ::GOLD : (isHovered ? TQ::BRONZE : TQ::BRONZE_DIM);
+            TQ::fillRect(window, r.left + 2, r.top + 3, r.width, r.height, TQ::SHADOW);
+            TQ::fillRect(window, r.left, r.top, r.width, r.height, fill);
+            TQ::strokeRect(window, r.left, r.top, r.width, r.height, isActive ? 2.0f : 1.0f, border);
+            if (isActive)
+                TQ::fretCorners(window, r.left + 3, r.top + 3, r.width - 6, r.height - 6, 4.0f, TQ::GOLD);
+            sf::Color txt = isActive ? sf::Color(255, 244, 214) : (isHovered ? TQ::GOLD : TQ::MUTED);
+            drawLabel(catName, fTitle, 16, txt, pos.x + sz.x / 2.0f, pos.y + sz.y / 2.0f, 1);
         }
     }
 
-    // Close button (when centered popup)
     if (t < 0.3f && settingsCloseBtn) {
         settingsCloseBtn->draw(window);
-        sf::Text closeHint;
-        closeHint.setFont(f);
-        closeHint.setString(toUtf8(tiengViet ? "ESC / Đóng: Quay lại  •  Nhấp chuột: Chọn mục" : "ESC / Close: Back  •  Click: Select tab"));
-        closeHint.setCharacterSize(12);
-        closeHint.setFillColor(TQ::MUTED);
-        sf::FloatRect chb = closeHint.getLocalBounds();
-        closeHint.setOrigin(std::round(chb.left + chb.width / 2.0f), std::round(chb.top + chb.height / 2.0f));
-        // Gợi ý nằm dưới khung, không đè lên nút ĐÓNG
-        closeHint.setPosition(panelX + panelW / 2.0f, panelY + panelH + 20.0f);
-        window.draw(closeHint);
+        drawLabel(tiengViet ? "ESC / Đóng: Quay lại  •  Nhấp chuột: Chọn mục" : "ESC / Close: Back  •  Click: Select tab",
+                  f, 12, TQ::MUTED, panelX + panelW / 2.0f, panelY + panelH + 20.0f, 1);
     }
+    if (t > 0.7f && settingsCollapseBtn) settingsCollapseBtn->draw(window);
 
-    // Collapse button (when slid to left)
-    if (t > 0.7f && settingsCollapseBtn) {
-        settingsCollapseBtn->draw(window);
-    }
+    // 3. Bảng tùy chỉnh bên phải
+    if (t <= 0.05f) return;
 
-    // 3. Right Panel (Phần Tùy Chỉnh)
-    if (t > 0.05f) {
-        float rightPanelX = lerpVal(1220.0f, 380.0f, t);
-        float rightPanelY = 85.0f;
-        float rightW = 710.0f;
-        float rightH = 635.0f;
-        float offX = rightPanelX - 380.0f;
+    float rightPanelX = lerpVal(1220.0f, 380.0f, t);
+    float rightPanelY = 85.0f;
+    float rightW = 710.0f;
+    float rightH = 635.0f;
+    float offX = rightPanelX - 380.0f;
+    float cx = SL::CX + offX;
 
-        FantasyUI::get().drawPanel(window, sf::FloatRect(rightPanelX, rightPanelY, rightW, rightH), OrientalPanelStyle::EBONY_WOOD);
+    TQ::lacquerPanel(window, sf::FloatRect(rightPanelX, rightPanelY, rightW, rightH));
 
-        sf::RectangleShape rightInner(sf::Vector2f(rightW - 16.0f, rightH - 16.0f));
-        rightInner.setPosition(rightPanelX + 8.0f, rightPanelY + 8.0f);
-        rightInner.setFillColor(sf::Color(20, 15, 11, 235));
-        rightInner.setOutlineThickness(1.2f);
-        rightInner.setOutlineColor(sf::Color(160, 120, 55, 170));
-        window.draw(rightInner);
-        ve4GocLuaChon(window, sf::Vector2f(rightPanelX + 8.0f, rightPanelY + 8.0f), sf::Vector2f(rightW - 16.0f, rightH - 16.0f), 1.2f, 1.2f);
+    // Dải tiêu đề
+    std::string headText;
+    if (activeSettingsTab == SettingsTab::SOUND) headText = tiengViet ? "HỆ THỐNG ÂM THANH" : "AUDIO";
+    else if (activeSettingsTab == SettingsTab::GAMEPLAY) headText = tiengViet ? "LỐI CHƠI & HIỂN THỊ" : "GAMEPLAY & DISPLAY";
+    else if (activeSettingsTab == SettingsTab::LANGUAGE) headText = tiengViet ? "TÙY CHỌN NGÔN NGỮ" : "LANGUAGE";
+    else headText = tiengViet ? "THIẾT LẬP ĐIỀU KHIỂN" : "KEYBOARD & CONTROLS";
+    TQ::bannerStrip(window, sf::FloatRect(cx, 103.0f, SL::CW, 40.0f), TQ::CINNABAR_LO);
+    drawLabel(headText, fTitle, 18, TQ::GOLD, rightPanelX + rightW / 2.0f, 123.0f, 1);
 
-        // Header Plaque across top of Right Panel (Clean, no glyph boxes)
-        sf::RectangleShape headPlaque(sf::Vector2f(rightW - 40.0f, 40.0f));
-        headPlaque.setPosition(rightPanelX + 20.0f, rightPanelY + 16.0f);
-        headPlaque.setFillColor(sf::Color(65, 18, 14, 225));
-        headPlaque.setOutlineThickness(1.2f);
-        headPlaque.setOutlineColor(sf::Color(195, 145, 65, 200));
-        window.draw(headPlaque);
-        ve4GocLuaChon(window, sf::Vector2f(rightPanelX + 20.0f, rightPanelY + 16.0f), sf::Vector2f(rightW - 40.0f, 40.0f), 1.0f, 1.0f);
-
-        std::string headText;
-        if (activeSettingsTab == SettingsTab::SOUND) headText = tiengViet ? "HỆ THỐNG ÂM THANH" : "AUDIO SYSTEM SETTINGS";
-        else if (activeSettingsTab == SettingsTab::GAMEPLAY) headText = tiengViet ? "LỐI CHƠI & HIỂN THỊ" : "GAMEPLAY & DISPLAY SETTINGS";
-        else if (activeSettingsTab == SettingsTab::LANGUAGE) headText = tiengViet ? "TÙY CHỌN NGÔN NGỮ" : "LANGUAGE SELECTION";
-        else if (activeSettingsTab == SettingsTab::CONTROLS) headText = tiengViet ? "THIẾT LẬP ĐIỀU KHIỂN" : "KEYBOARD & CONTROLS";
-
-        sf::Text ht;
-        ht.setFont(fTitle);
-        ht.setString(toUtf8(headText));
-        ht.setCharacterSize(18);
-        ht.setStyle(sf::Text::Bold);
-        ht.setFillColor(sf::Color(255, 230, 140));
-        sf::FloatRect htb = ht.getLocalBounds();
-        ht.setOrigin(std::round(htb.left + htb.width / 2.0f), std::round(htb.top + htb.height / 2.0f));
-        ht.setPosition(rightPanelX + rightW / 2.0f, rightPanelY + 36.0f);
-        window.draw(ht);
-
-        // Draw Content based on activeSettingsTab
-        if (activeSettingsTab == SettingsTab::SOUND) {
-            // Symmetrical full-width audio sliders & buttons (Task 3: Sound monitor removed)
-            if (sliderMaster) sliderMaster->draw(window);
-            if (settingsAudioButtons.size() >= 1) settingsAudioButtons[0]->draw(window);
-            if (sliderSfx) sliderSfx->draw(window);
-            if (settingsAudioButtons.size() >= 2) settingsAudioButtons[1]->draw(window);
-            if (sliderBgm) sliderBgm->draw(window);
-
-            float sW = 540.0f;
-            float sX = 380.0f + (710.0f - sW) / 2.0f + offX;
-            sf::Text sbTitle;
-            sbTitle.setFont(fBold);
-            sbTitle.setCharacterSize(14);
-            sbTitle.setStyle(sf::Text::Bold);
-            sbTitle.setString(toUtf8(tiengViet ? "THỬ NGHIỆM ÂM THANH" : "SOUNDBOARD AUDIO TEST"));
-            sbTitle.setFillColor(sf::Color(255, 220, 130));
-            sbTitle.setPosition(sX, 504.0f);
-            window.draw(sbTitle);
-
-            for (auto& btn : soundboardButtons) btn->draw(window);
-
-        } else if (activeSettingsTab == SettingsTab::GAMEPLAY) {
-            for (auto& btn : settingsGameplayButtons) btn->draw(window);
-
-            float gpCol1X = 415.0f + offX;
-            float gpCol2X = 735.0f + offX;
-
-            sf::Text col1Head;
-            col1Head.setFont(fBold);
-            col1Head.setString(toUtf8(tiengViet ? "QUY TẮC & ĐỐI THỦ AI" : "RULES & AI BEHAVIOR"));
-            col1Head.setCharacterSize(13);
-            col1Head.setFillColor(sf::Color(255, 220, 120));
-            col1Head.setPosition(gpCol1X, 166.0f);
-            window.draw(col1Head);
-
-            sf::Text col2Head;
-            col2Head.setFont(fBold);
-            col2Head.setString(toUtf8(tiengViet ? "HIỂN THỊ & GIAO DIỆN" : "DISPLAY & INTERFACE"));
-            col2Head.setCharacterSize(13);
-            col2Head.setFillColor(sf::Color(255, 220, 120));
-            col2Head.setPosition(gpCol2X, 166.0f);
-            window.draw(col2Head);
-
-            // Balanced Gameplay Guide Box with Dynamic Word Wrapping (Guaranteed no text overflow)
-            float gpGuideX = 415.0f + offX;
-            float gpGuideY = 372.0f;
-            float gpGuideW = 630.0f;
-            float gpGuideH = 152.0f;
-
-            sf::RectangleShape gpGuideBg(sf::Vector2f(gpGuideW, gpGuideH));
-            gpGuideBg.setPosition(gpGuideX, gpGuideY);
-            gpGuideBg.setFillColor(sf::Color(24, 18, 13, 235));
-            gpGuideBg.setOutlineThickness(1.2f);
-            gpGuideBg.setOutlineColor(sf::Color(150, 115, 60, 160));
-            window.draw(gpGuideBg);
-            ve4GocLuaChon(window, sf::Vector2f(gpGuideX, gpGuideY), sf::Vector2f(gpGuideW, gpGuideH), 1.0f, 1.0f);
-
-            sf::Text gpGuideTitle;
-            gpGuideTitle.setFont(fBold);
-            gpGuideTitle.setString(toUtf8(tiengViet ? "HƯỚNG DẪN TÙY CHỌN TRẬN ĐẤU" : "GAMEPLAY & DISPLAY GUIDE"));
-            gpGuideTitle.setCharacterSize(13);
-            gpGuideTitle.setStyle(sf::Text::Bold);
-            gpGuideTitle.setFillColor(sf::Color(255, 220, 120));
-            gpGuideTitle.setPosition(gpGuideX + 16.0f, gpGuideY + 12.0f);
-            window.draw(gpGuideTitle);
-
-            sf::RectangleShape gpGuideDiv(sf::Vector2f(gpGuideW - 32.0f, 1.0f));
-            gpGuideDiv.setPosition(gpGuideX + 16.0f, gpGuideY + 32.0f);
-            gpGuideDiv.setFillColor(sf::Color(150, 115, 60, 140));
-            window.draw(gpGuideDiv);
-
-            std::vector<std::string> gpBullets = tiengViet ? std::vector<std::string>{
-                "• Hiển thị: Bật/tắt chế độ toàn màn hình hoặc cửa sổ, hiển thị hệ tọa độ 1-9 & A-J.",
-                "• Trợ giúp: Bật/tắt gợi ý nước đi hợp lệ, vòng sáng nước vừa đi và cảnh báo chiếu.",
-                "• Nhịp điệu AI: Tùy biến tốc độ suy nghĩ của máy (Tự nhiên hoặc Phản hồi tức thì)."
-            } : std::vector<std::string>{
-                "• Display: Switch between Fullscreen and Windowed mode, toggle coordinates.",
-                "• Assists: Toggle valid move dots, last move highlight, and king check alarms.",
-                "• AI Pacing: Switch between natural deliberate timing and instant responses."
-            };
-
-            const float textPadX = 18.0f;
-            const float maxTextW = gpGuideW - textPadX * 2.0f;
-            const unsigned int descCharSize = 12;
-
-            std::string fullDesc;
-            for (size_t i = 0; i < gpBullets.size(); ++i) {
-                std::istringstream iss(gpBullets[i]);
-                std::string word;
-                std::string curLine;
-                std::string wrappedBullet;
-                while (iss >> word) {
-                    std::string test = curLine.empty() ? word : (curLine + " " + word);
-                    sf::Text probe;
-                    probe.setFont(fBold);
-                    probe.setCharacterSize(descCharSize);
-                    probe.setStyle(sf::Text::Bold);
-                    probe.setString(toUtf8(test));
-                    if (probe.getLocalBounds().width > maxTextW && !curLine.empty()) {
-                        if (!wrappedBullet.empty()) wrappedBullet += "\n";
-                        wrappedBullet += curLine;
-                        curLine = "  " + word;
-                    } else {
-                        curLine = test;
-                    }
-                }
-                if (!curLine.empty()) {
-                    if (!wrappedBullet.empty()) wrappedBullet += "\n";
-                    wrappedBullet += curLine;
-                }
-
-                if (!fullDesc.empty()) fullDesc += "\n";
-                fullDesc += wrappedBullet;
-            }
-
-            sf::Text gpGuideContent;
-            gpGuideContent.setFont(fBold);
-            gpGuideContent.setString(toUtf8(fullDesc));
-            gpGuideContent.setCharacterSize(descCharSize);
-            gpGuideContent.setStyle(sf::Text::Bold);
-            gpGuideContent.setLineSpacing(1.35f);
-            gpGuideContent.setFillColor(sf::Color(235, 220, 190));
-            gpGuideContent.setPosition(gpGuideX + textPadX, gpGuideY + 40.0f);
-            window.draw(gpGuideContent);
-
-        } else if (activeSettingsTab == SettingsTab::LANGUAGE) {
-            float card1X = 397.0f + offX;
-            float card2X = 743.0f + offX;
-            float cardY = 245.0f;
-            float cardW = 330.0f;
-            float cardH = 145.0f;
-
-            auto drawLangCardDecor = [&](float cx, bool isCurrent, const std::string& title,
-                                        const std::string& status, sf::Color headerTint) {
-                sf::RectangleShape cardBg(sf::Vector2f(cardW, cardH));
-                cardBg.setPosition(cx, cardY);
-                cardBg.setFillColor(isCurrent ? sf::Color(32, 22, 16, 245) : sf::Color(18, 14, 10, 230));
-                cardBg.setOutlineThickness(isCurrent ? 2.0f : 1.2f);
-                cardBg.setOutlineColor(isCurrent ? sf::Color(255, 215, 95) : sf::Color(150, 115, 60, 160));
-                window.draw(cardBg);
-
-                ve4GocLuaChon(window, sf::Vector2f(cx, cardY), sf::Vector2f(cardW, cardH), 1.2f, 1.2f);
-
-                // Header Band
-                sf::RectangleShape hBand(sf::Vector2f(cardW - 20.0f, 46.0f));
-                hBand.setPosition(cx + 10.0f, cardY + 12.0f);
-                hBand.setFillColor(headerTint);
-                hBand.setOutlineThickness(1.0f);
-                hBand.setOutlineColor(sf::Color(190, 140, 60, 180));
-                window.draw(hBand);
-
-                sf::Text t;
-                t.setFont(fTitle);
-                t.setString(toUtf8(title));
-                t.setCharacterSize(18);
-                t.setStyle(sf::Text::Bold);
-                t.setFillColor(isCurrent ? sf::Color(255, 245, 205) : sf::Color(240, 225, 185));
-                sf::FloatRect tb = t.getLocalBounds();
-                t.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-                t.setPosition(cx + cardW / 2.0f, cardY + 35.0f);
-                window.draw(t);
-
-                // Imperial Seal Status Badge
-                sf::RectangleShape badge(sf::Vector2f(cardW - 40.0f, 40.0f));
-                badge.setPosition(cx + 20.0f, cardY + cardH - 56.0f);
-                badge.setFillColor(isCurrent ? sf::Color(85, 24, 20, 245) : sf::Color(45, 32, 22, 220));
-                badge.setOutlineThickness(1.2f);
-                badge.setOutlineColor(isCurrent ? sf::Color(255, 215, 95) : sf::Color(160, 120, 60));
-                window.draw(badge);
-
-                sf::Text statText;
-                statText.setFont(fBold);
-                statText.setString(toUtf8(status));
-                statText.setCharacterSize(14);
-                statText.setStyle(sf::Text::Bold);
-                statText.setFillColor(isCurrent ? sf::Color(255, 245, 200) : sf::Color(225, 205, 165));
-                sf::FloatRect bgb = statText.getLocalBounds();
-                statText.setOrigin(std::round(bgb.left + bgb.width / 2.0f), std::round(bgb.top + bgb.height / 2.0f));
-                statText.setPosition(cx + cardW / 2.0f, cardY + cardH - 36.0f);
-                window.draw(statText);
-            };
-
-            drawLangCardDecor(card1X, tiengViet,
-                "TIẾNG VIỆT",
-                tiengViet ? "ĐANG SỬ DỤNG" : "NHẤN ĐỂ CHỌN",
-                sf::Color(75, 22, 18, 230));
-
-            drawLangCardDecor(card2X, !tiengViet,
-                "ENGLISH",
-                !tiengViet ? "CURRENTLY ACTIVE" : "CLICK TO SELECT",
-                sf::Color(22, 42, 65, 230));
-
-            sf::Text langHint;
-            langHint.setFont(fBold);
-            langHint.setString(toUtf8(tiengViet
-                ? "Nhấp vào thẻ ngôn ngữ tương ứng để thay đổi giao diện tức thì."
-                : "Click either card to switch the interface language immediately."));
-            langHint.setCharacterSize(14);
-            langHint.setStyle(sf::Text::Bold);
-            langHint.setFillColor(sf::Color(255, 230, 160));
-            sf::FloatRect lhb = langHint.getLocalBounds();
-            langHint.setOrigin(std::round(lhb.left + lhb.width / 2.0f), std::round(lhb.top + lhb.height / 2.0f));
-            langHint.setPosition(rightPanelX + rightW / 2.0f, cardY + cardH + 34.0f);
-            window.draw(langHint);
-
-        } else if (activeSettingsTab == SettingsTab::CONTROLS) {
-            float kCol1X = 415.0f + offX;
-            float kCol2X = 735.0f + offX;
-
-            sf::Text preTitle;
-            preTitle.setFont(fBold);
-            preTitle.setString(toUtf8(tiengViet ? "BỘ PHÍM SẴN CÓ" : "QUICK PRESETS"));
-            preTitle.setCharacterSize(13);
-            preTitle.setFillColor(sf::Color(255, 220, 120));
-            preTitle.setPosition(kCol1X, 158.0f);
-            window.draw(preTitle);
-
-            sf::Text actTitle;
-            actTitle.setFont(fBold);
-            actTitle.setString(toUtf8(tiengViet ? "TÙY BIẾN PHÍM BẤM (Nhấp vào để đổi phím)" : "CUSTOM KEY BINDINGS (Click to rebind)"));
-            actTitle.setCharacterSize(13);
-            actTitle.setFillColor(sf::Color(255, 220, 120));
-            actTitle.setPosition(kCol1X, 244.0f);
-            window.draw(actTitle);
-
-            for (auto& btn : settingsControlButtons) btn->draw(window);
-
-            if (rebindingAction != KeyAction::COUNT) {
-                sf::RectangleShape listenBox(sf::Vector2f(rightW - 60.0f, 56.0f));
-                listenBox.setPosition(rightPanelX + 30.0f, 492.0f);
-                listenBox.setFillColor(sf::Color(165, 25, 20, 240));
-                listenBox.setOutlineThickness(1.8f);
-                listenBox.setOutlineColor(sf::Color(255, 215, 95));
-                window.draw(listenBox);
-                ve4GocLuaChon(window, sf::Vector2f(rightPanelX + 30.0f, 492.0f), sf::Vector2f(rightW - 60.0f, 56.0f), 1.2f, 1.2f);
-
-                sf::Text listenT;
-                listenT.setFont(fBold);
-                listenT.setString(toUtf8(tiengViet ? ">>> ĐANG CHỜ NHẤN PHÍM MỚI (Nhấn ESC để hủy) <<<" : ">>> LISTENING FOR NEW KEY (Press ESC to cancel) <<<"));
-                listenT.setCharacterSize(14);
-                listenT.setStyle(sf::Text::Bold);
-                listenT.setFillColor(sf::Color(255, 245, 190));
-                sf::FloatRect ltb = listenT.getLocalBounds();
-                listenT.setOrigin(std::round(ltb.left + ltb.width / 2.0f), std::round(ltb.top + ltb.height / 2.0f));
-                listenT.setPosition(rightPanelX + rightW / 2.0f, 520.0f);
-                window.draw(listenT);
-            } else {
-                // Balanced Controls & Mouse Guide Box
-                float ctrlGuideX = 415.0f + offX;
-                float ctrlGuideY = 490.0f;
-                float ctrlGuideW = 630.0f;
-                float ctrlGuideH = 88.0f;
-
-                sf::RectangleShape ctrlGuideBg(sf::Vector2f(ctrlGuideW, ctrlGuideH));
-                ctrlGuideBg.setPosition(ctrlGuideX, ctrlGuideY);
-                ctrlGuideBg.setFillColor(sf::Color(24, 18, 13, 235));
-                ctrlGuideBg.setOutlineThickness(1.2f);
-                ctrlGuideBg.setOutlineColor(sf::Color(150, 115, 60, 160));
-                window.draw(ctrlGuideBg);
-                ve4GocLuaChon(window, sf::Vector2f(ctrlGuideX, ctrlGuideY), sf::Vector2f(ctrlGuideW, ctrlGuideH), 1.0f, 1.0f);
-
-                sf::Text ctrlGuideTitle;
-                ctrlGuideTitle.setFont(fBold);
-                ctrlGuideTitle.setString(toUtf8(tiengViet ? "HƯỚNG DẪN THAO TÁC & PHÍM TẮT" : "MOUSE CONTROLS & QUICK SHORTCUTS"));
-                ctrlGuideTitle.setCharacterSize(13);
-                ctrlGuideTitle.setStyle(sf::Text::Bold);
-                ctrlGuideTitle.setFillColor(sf::Color(255, 220, 120));
-                ctrlGuideTitle.setPosition(ctrlGuideX + 16.0f, ctrlGuideY + 12.0f);
-                window.draw(ctrlGuideTitle);
-
-                sf::RectangleShape ctrlGuideDiv(sf::Vector2f(ctrlGuideW - 32.0f, 1.0f));
-                ctrlGuideDiv.setPosition(ctrlGuideX + 16.0f, ctrlGuideY + 30.0f);
-                ctrlGuideDiv.setFillColor(sf::Color(150, 115, 60, 140));
-                window.draw(ctrlGuideDiv);
-
-                sf::Text ctrlGuideContent;
-                ctrlGuideContent.setFont(fBold);
-                ctrlGuideContent.setString(toUtf8(tiengViet
-                    ? "• Chuột: Nhấp chuột trái để chọn quân cờ và điểm đến. Nhấp chuột phải để hủy chọn.\n"
-                      "• Phím tắt nhanh: U (Đi lại / Undo)  •  ESC (Hủy chọn / Bảng tạm dừng)  •  Q (Thoát nhanh)."
-                    : "• Mouse: Left click to select piece and target square. Right click to deselect.\n"
-                      "• Quick Hotkeys: U (Undo last move)  •  ESC (Deselect / Pause menu)  •  Q (Quick Quit)."));
-                ctrlGuideContent.setCharacterSize(13);
-                ctrlGuideContent.setStyle(sf::Text::Bold);
-                ctrlGuideContent.setLineSpacing(1.28f);
-                ctrlGuideContent.setFillColor(sf::Color(235, 220, 190));
-                ctrlGuideContent.setPosition(ctrlGuideX + 16.0f, ctrlGuideY + 38.0f);
-                window.draw(ctrlGuideContent);
-            }
+    if (activeSettingsTab == SettingsTab::SOUND) {
+        Slider* sliders[3] = { sliderMaster.get(), sliderSfx.get(), sliderBgm.get() };
+        const char* labelsVi[3] = { "ÂM LƯỢNG TỔNG", "HIỆU ỨNG (SFX)", "NHẠC NỀN (BGM)" };
+        const char* labelsEn[3] = { "MASTER VOLUME", "SOUND EFFECTS (SFX)", "MUSIC (BGM)" };
+        bool chanOn[3] = { true, soundManager.getSfxBat(), soundManager.getBgmBat() };
+        for (int i = 0; i < 3; ++i) {
+            float cy = SL::audioCardY(i);
+            drawCard(sf::FloatRect(cx, cy, SL::CW, SL::AUDIO_H), false);
+            drawLabel(tiengViet ? labelsVi[i] : labelsEn[i], fBold, 15,
+                      chanOn[i] ? TQ::IVORY : TQ::MUTED, cx + 20.0f, cy + 22.0f, 0);
+            int pct = sliders[i] ? static_cast<int>(std::round(sliders[i]->getValue())) : 0;
+            std::string pctStr = std::to_string(pct) + "%";
+            drawLabel(pctStr, fBold, 15, chanOn[i] ? TQ::GOLD : TQ::MUTED,
+                      cx + SL::CW - 20.0f, cy + 22.0f, 2);
+            if (sliders[i]) { sliders[i]->setDimmed(!chanOn[i]); sliders[i]->draw(window); }
         }
+        for (auto& btn : settingsAudioButtons) btn->draw(window);
 
-        // Draw Bottom Action Buttons inside Right Panel
-        for (auto& btn : settingsBottomButtons) {
-            btn->draw(window);
+        // Thẻ nghe thử
+        float sy = SL::SB_Y;
+        drawCard(sf::FloatRect(cx, sy, SL::CW, SL::SB_H), false);
+        drawLabel(tiengViet ? "NGHE THỬ ÂM THANH" : "SOUND TEST", fBold, 15, TQ::IVORY, cx + 20.0f, sy + 24.0f, 0);
+        for (auto& btn : soundboardButtons) btn->draw(window);
+
+    } else if (activeSettingsTab == SettingsTab::GAMEPLAY) {
+        drawLabel(tiengViet ? "QUY TẮC & ĐỐI THỦ AI" : "RULES & AI", fBold, 14, TQ::GOLD,
+                  SL::gpColX(0) + offX, SL::GP_HEAD_Y, 0);
+        drawLabel(tiengViet ? "HIỂN THỊ & GIAO DIỆN" : "DISPLAY & INTERFACE", fBold, 14, TQ::GOLD,
+                  SL::gpColX(1) + offX, SL::GP_HEAD_Y, 0);
+
+        // Thứ tự ô: cột 1 = [0] AI, [1] báo chiếu, [2] gợi ý; cột 2 = [4] tọa độ, [3] nước vừa đi, [5] hiển thị
+        const int order[6] = { 0, 1, 2, 4, 3, 5 };
+        const char* namesVi[6] = { "Tốc độ AI", "Báo chiếu", "Gợi ý nước", "Nước vừa đi", "Tọa độ bàn", "Chế độ hiển thị" };
+        const char* namesEn[6] = { "AI pacing", "Check alarm", "Move hints", "Last move", "Coordinates", "Display mode" };
+        for (int slot = 0; slot < 6; ++slot) {
+            int idx = order[slot];
+            float x = SL::gpColX(slot / 3) + offX;
+            float y = SL::gpRowY(slot % 3);
+            drawCard(sf::FloatRect(x, y, SL::GP_COL_W, SL::GP_H), false);
+            drawLabel(tiengViet ? namesVi[idx] : namesEn[idx], fBold, 14, TQ::IVORY,
+                      x + 18.0f, y + SL::GP_H / 2.0f, 0);
+        }
+        for (auto& btn : settingsGameplayButtons) btn->draw(window);
+
+        // Thẻ hướng dẫn (tự xuống dòng)
+        float gx = cx, gy = SL::GP_GUIDE_Y, gw = SL::CW, gh = SL::GP_GUIDE_H;
+        drawCard(sf::FloatRect(gx, gy, gw, gh), false);
+        drawLabel(tiengViet ? "HƯỚNG DẪN" : "GUIDE", fBold, 14, TQ::GOLD, gx + 20.0f, gy + 22.0f, 0);
+        TQ::fillRect(window, gx + 20.0f, gy + 38.0f, gw - 40.0f, 1.0f, TQ::BRONZE_DIM);
+
+        std::vector<std::string> gpBullets = tiengViet ? std::vector<std::string>{
+            "• Hiển thị: chuyển toàn màn hình / cửa sổ, bật hệ tọa độ 1-9 & A-J.",
+            "• Trợ giúp: gợi ý nước đi hợp lệ, đánh dấu nước vừa đi và âm báo chiếu.",
+            "• Tốc độ AI: máy suy nghĩ tự nhiên hoặc đi ngay lập tức."
+        } : std::vector<std::string>{
+            "• Display: switch fullscreen / windowed, toggle 1-9 & A-J coordinates.",
+            "• Assists: valid move dots, last move marker and check alarm sound.",
+            "• AI pacing: natural thinking time or instant replies."
+        };
+        const float maxTextW = gw - 40.0f;
+        const unsigned int descCharSize = 13;
+        std::string fullDesc;
+        for (const auto& bullet : gpBullets) {
+            std::istringstream iss(bullet);
+            std::string word, curLine, wrapped;
+            while (iss >> word) {
+                std::string test = curLine.empty() ? word : (curLine + " " + word);
+                sf::Text probe;
+                probe.setFont(fBold);
+                probe.setCharacterSize(descCharSize);
+                probe.setStyle(sf::Text::Bold);
+                probe.setString(toUtf8(test));
+                if (probe.getLocalBounds().width > maxTextW && !curLine.empty()) {
+                    if (!wrapped.empty()) wrapped += "\n";
+                    wrapped += curLine;
+                    curLine = "  " + word;
+                } else {
+                    curLine = test;
+                }
+            }
+            if (!curLine.empty()) { if (!wrapped.empty()) wrapped += "\n"; wrapped += curLine; }
+            if (!fullDesc.empty()) fullDesc += "\n";
+            fullDesc += wrapped;
+        }
+        sf::Text guide;
+        guide.setFont(fBold);
+        guide.setString(toUtf8(fullDesc));
+        guide.setCharacterSize(descCharSize);
+        guide.setStyle(sf::Text::Bold);
+        guide.setLineSpacing(1.4f);
+        guide.setFillColor(TQ::IVORY);
+        guide.setPosition(gx + 20.0f, gy + 50.0f);
+        window.draw(guide);
+
+    } else if (activeSettingsTab == SettingsTab::LANGUAGE) {
+        struct LangCard { bool current; const char* title; const char* sub; sf::Color band; };
+        LangCard cards[2] = {
+            { tiengViet,  "TIẾNG VIỆT", "Vietnamese", TQ::CINNABAR },
+            { !tiengViet, "ENGLISH",    "Tiếng Anh",  TQ::INDIGO }
+        };
+        for (int i = 0; i < 2; ++i) {
+            float x = SL::gpColX(i) + offX;
+            float y = SL::LANG_Y;
+            bool hov = (settingsLanguageButtons.size() > static_cast<size_t>(i)) && settingsLanguageButtons[i]->isHovered();
+            drawCard(sf::FloatRect(x, y, SL::GP_COL_W, SL::LANG_H), cards[i].current || hov);
+
+            TQ::bannerStrip(window, sf::FloatRect(x + 16.0f, y + 18.0f, SL::GP_COL_W - 32.0f, 44.0f),
+                            cards[i].band, cards[i].current);
+            drawLabel(cards[i].title, fBold, 19, sf::Color(255, 244, 214), x + SL::GP_COL_W / 2.0f, y + 40.0f, 1);
+            drawLabel(cards[i].sub, fBold, 13, TQ::MUTED, x + SL::GP_COL_W / 2.0f, y + 80.0f, 1);
+
+            sf::FloatRect badge(x + 40.0f, y + SL::LANG_H - 52.0f, SL::GP_COL_W - 80.0f, 34.0f);
+            TQ::fillRect(window, badge.left, badge.top, badge.width, badge.height,
+                         cards[i].current ? TQ::CINNABAR_LO : TQ::INK);
+            TQ::strokeRect(window, badge.left, badge.top, badge.width, badge.height, 1.0f,
+                           cards[i].current ? TQ::GOLD : TQ::BRONZE_DIM);
+            std::string status = cards[i].current ? (tiengViet ? "ĐANG DÙNG" : "IN USE")
+                                                  : (tiengViet ? "NHẤN ĐỂ CHỌN" : "CLICK TO SELECT");
+            drawLabel(status, fBold, 14, cards[i].current ? TQ::GOLD : TQ::MUTED,
+                      badge.left + badge.width / 2.0f, badge.top + badge.height / 2.0f, 1);
+        }
+        drawLabel(tiengViet ? "Nhấp vào một thẻ để đổi ngôn ngữ giao diện ngay lập tức."
+                            : "Click a card to switch the interface language immediately.",
+                  fBold, 14, TQ::MUTED, rightPanelX + rightW / 2.0f, SL::LANG_Y + SL::LANG_H + 34.0f, 1);
+
+    } else if (activeSettingsTab == SettingsTab::CONTROLS) {
+        // Thẻ bộ phím sẵn có
+        drawCard(sf::FloatRect(cx, SL::CT_PRE_Y, SL::CW, SL::CT_PRE_H), false);
+        drawLabel(tiengViet ? "BỘ PHÍM SẴN CÓ" : "QUICK PRESETS", fBold, 15, TQ::IVORY,
+                  cx + 20.0f, SL::CT_PRE_Y + SL::CT_PRE_H / 2.0f, 0);
+
+        // Thẻ tùy biến phím
+        drawCard(sf::FloatRect(cx, SL::CT_KEY_Y, SL::CW, SL::CT_KEY_H), false);
+        drawLabel(tiengViet ? "TÙY BIẾN PHÍM BẤM" : "KEY BINDINGS", fBold, 15, TQ::IVORY,
+                  cx + 20.0f, SL::CT_KEY_Y + 22.0f, 0);
+        drawLabel(tiengViet ? "Nhấp vào một ô để đổi phím" : "Click a slot to rebind", fBold, 13, TQ::MUTED,
+                  cx + SL::CW - 20.0f, SL::CT_KEY_Y + 22.0f, 2);
+
+        for (auto& btn : settingsControlButtons) btn->draw(window);
+
+        sf::FloatRect info(cx, SL::CT_INFO_Y, SL::CW, SL::CT_INFO_H);
+        if (rebindingAction != KeyAction::COUNT) {
+            TQ::fillRect(window, info.left + 2, info.top + 3, info.width, info.height, TQ::SHADOW);
+            TQ::fillRect(window, info.left, info.top, info.width, info.height, TQ::CINNABAR);
+            TQ::strokeRect(window, info.left, info.top, info.width, info.height, 2.0f, TQ::GOLD);
+            TQ::fretCorners(window, info.left + 3, info.top + 3, info.width - 6, info.height - 6, 4.0f, TQ::GOLD);
+            drawLabel(tiengViet ? "ĐANG CHỜ PHÍM MỚI..." : "PRESS A NEW KEY...", fTitle, 18,
+                      sf::Color(255, 244, 214), info.left + info.width / 2.0f, info.top + 34.0f, 1);
+            drawLabel(tiengViet ? "Nhấn ESC để hủy" : "Press ESC to cancel", fBold, 13, TQ::GOLD,
+                      info.left + info.width / 2.0f, info.top + 64.0f, 1);
+        } else {
+            drawCard(info, false);
+            drawLabel(tiengViet ? "THAO TÁC & PHÍM TẮT" : "MOUSE & SHORTCUTS", fBold, 14, TQ::GOLD,
+                      info.left + 20.0f, info.top + 20.0f, 0);
+            TQ::fillRect(window, info.left + 20.0f, info.top + 34.0f, info.width - 40.0f, 1.0f, TQ::BRONZE_DIM);
+            drawLabel(tiengViet ? "• Chuột trái: chọn quân và ô đến  •  Chuột phải: hủy chọn"
+                                : "• Left click: select piece and target  •  Right click: deselect",
+                      fBold, 13, TQ::IVORY, info.left + 20.0f, info.top + 52.0f, 0);
+            drawLabel(tiengViet ? "• U: đi lại  •  ESC: hủy chọn / tạm dừng  •  Q: thoát nhanh"
+                                : "• U: undo  •  ESC: deselect / pause  •  Q: quick quit",
+                      fBold, 13, TQ::IVORY, info.left + 20.0f, info.top + 74.0f, 0);
         }
     }
+
+    // Đường kẻ + hai nút cuối bảng
+    TQ::fillRect(window, cx, SL::DIV_Y, SL::CW, 1.0f, TQ::BRONZE_DIM);
+    for (auto& btn : settingsBottomButtons) btn->draw(window);
 }
 
 void GameManager::veKeybindingMenu() {
@@ -7797,12 +7486,34 @@ void GameManager::veTitleScreen() {
         window.draw(sub);
     }
 
-    // 2. Nút lệnh đỏ son phẳng (cùng một kiểu cho mọi menu tiêu đề)
+    // 2. Nút lệnh phẳng. Menu con (Chơi / Chế độ) nằm trên một "bảng quân lệnh"
+    //    sơn mài có dải tiêu đề, mỗi nút có ấn triện chữ Hán bên trái.
     const float titleBtnW = 300.0f;
     const float titleBtnH = 52.0f;
-    auto drawTitleButton = [&](sf::Vector2f center, float /*scale*/, const std::string& labelText, bool hovered, sf::FloatRect& outRect) {
+    const bool hasHan = !fontHan.getInfo().family.empty();
+    auto drawTitleButton = [&](sf::Vector2f center, TQ::ButtonKind kind, const wchar_t* seal,
+                               const std::string& labelText, bool hovered, sf::FloatRect& outRect) {
         outRect = sf::FloatRect(center.x - titleBtnW / 2.0f, center.y - titleBtnH / 2.0f, titleBtnW, titleBtnH);
-        TQ::flatButton(window, outRect, TQ::ButtonKind::PRIMARY, hovered, true);
+        TQ::flatButton(window, outRect, kind, hovered, true);
+
+        if (seal) {
+            const float q = titleBtnH - 16.0f;
+            const float qx = outRect.left + 9.0f;
+            const float qy = outRect.top + 8.0f;
+            TQ::fillRect(window, qx, qy, q, q, TQ::INK_DEEP);
+            TQ::strokeRect(window, qx, qy, q, q, 1.0f, hovered ? TQ::GOLD : TQ::BRONZE_DIM);
+            if (hasHan) {
+                sf::Text g;
+                g.setFont(fontHan);
+                g.setCharacterSize(24);
+                g.setString(sf::String(seal));
+                sf::FloatRect gb = g.getLocalBounds();
+                g.setOrigin(std::round(gb.left + gb.width / 2.0f), std::round(gb.top + gb.height / 2.0f));
+                g.setPosition(std::round(qx + q / 2.0f), std::round(qy + q / 2.0f - 1.0f));
+                g.setFillColor(kind == TQ::ButtonKind::DANGER ? TQ::RED_TEXT : TQ::GOLD);
+                window.draw(g);
+            }
+        }
 
         sf::Text btnText;
         btnText.setFont(isVi ? fontVnBold : fontEnBold);
@@ -7811,47 +7522,82 @@ void GameManager::veTitleScreen() {
         btnText.setCharacterSize(charSize);
         btnText.setStyle(sf::Text::Bold);
         sf::FloatRect bb = btnText.getLocalBounds();
-        while (bb.width > (titleBtnW - 40.0f) && charSize > 14) {
+        const float textRoom = titleBtnW - (seal ? 110.0f : 40.0f);
+        while (bb.width > textRoom && charSize > 14) {
             btnText.setCharacterSize(--charSize);
             bb = btnText.getLocalBounds();
         }
+        const float tcx = center.x + (seal ? 18.0f : 0.0f);
         btnText.setOrigin(std::round(bb.left + bb.width / 2.0f), std::round(bb.top + bb.height / 2.0f));
         btnText.setFillColor(sf::Color(0, 0, 0, 170));
-        btnText.setPosition(std::round(center.x) + 1.0f, std::round(center.y) + 1.0f);
+        btnText.setPosition(std::round(tcx) + 1.0f, std::round(center.y) + 1.0f);
         window.draw(btnText);
-        btnText.setFillColor(TQ::buttonColors(TQ::ButtonKind::PRIMARY, hovered, true).text);
-        btnText.setPosition(std::round(center.x), std::round(center.y));
+        btnText.setFillColor(TQ::buttonColors(kind, hovered, true).text);
+        btnText.setPosition(std::round(tcx), std::round(center.y));
         window.draw(btnText);
     };
 
+    // Bảng quân lệnh cho menu con: một chỗ cho kích thước và vị trí 3 nút
+    const sf::FloatRect cmdBoard(400.0f, 214.0f, 400.0f, 300.0f);
+    const float cmdRow0 = 308.0f;
+    const float cmdStep = 64.0f;
+    auto drawCommandBoard = [&](const std::string& heading) {
+        TQ::lacquerPanel(window, cmdBoard);
+        const sf::FloatRect strip(cmdBoard.left + 60.0f, cmdBoard.top + 22.0f, cmdBoard.width - 120.0f, 34.0f);
+        TQ::bannerStrip(window, strip, TQ::CINNABAR);
+        sf::Text h;
+        h.setFont(isVi ? fontVnBold : fontEnBold);
+        h.setString(toUtf8(heading));
+        h.setCharacterSize(17);
+        h.setStyle(sf::Text::Bold);
+        sf::FloatRect hb = h.getLocalBounds();
+        h.setOrigin(std::round(hb.left + hb.width / 2.0f), std::round(hb.top + hb.height / 2.0f));
+        h.setPosition(std::round(strip.left + strip.width / 2.0f), std::round(strip.top + strip.height / 2.0f));
+        h.setFillColor(TQ::IVORY);
+        window.draw(h);
+
+        sf::Text hint;
+        hint.setFont(isVi ? fontVnBold : fontEnBold);
+        hint.setString(toUtf8(isVi ? "Lên/Xuống: chọn  •  Enter: xác nhận  •  ESC: quay lại"
+                                   : "Up/Down: select  •  Enter: confirm  •  ESC: back"));
+        hint.setCharacterSize(12);
+        sf::FloatRect ib = hint.getLocalBounds();
+        hint.setOrigin(std::round(ib.left + ib.width / 2.0f), std::round(ib.top + ib.height / 2.0f));
+        hint.setPosition(std::round(cmdBoard.left + cmdBoard.width / 2.0f), std::round(cmdBoard.top + cmdBoard.height - 24.0f));
+        hint.setFillColor(TQ::MUTED);
+        window.draw(hint);
+    };
+
     if (titleSubMenu == TitleSubMenu::MAIN_START) {
-        drawTitleButton(sf::Vector2f(600.0f, 338.0f), 1.22f,
+        drawTitleButton(sf::Vector2f(600.0f, 338.0f), TQ::ButtonKind::PRIMARY, nullptr,
                         isVi ? "Bắt đầu" : "Start",
                         titleBtnStartHovered || titleMenuIndex == 0,
                         titleStartRect);
     } else if (titleSubMenu == TitleSubMenu::PLAY_LOAD) {
-        drawTitleButton(sf::Vector2f(600.0f, 275.0f), 1.18f,
+        drawCommandBoard(isVi ? "QUÂN LỆNH" : "ORDERS");
+        drawTitleButton(sf::Vector2f(600.0f, cmdRow0), TQ::ButtonKind::PRIMARY, nullptr,
                         isVi ? "Chơi" : "Play",
                         titleBtnPlayHovered || titleMenuIndex == 0,
                         titleBtnPlayRect);
-        drawTitleButton(sf::Vector2f(600.0f, 355.0f), 1.18f,
+        drawTitleButton(sf::Vector2f(600.0f, cmdRow0 + cmdStep), TQ::ButtonKind::PRIMARY, nullptr,
                         isVi ? "Tải ván đấu" : "Load Game",
                         titleBtnLoadHovered || titleMenuIndex == 1,
                         titleBtnLoadRect);
-        drawTitleButton(sf::Vector2f(600.0f, 435.0f), 1.18f,
+        drawTitleButton(sf::Vector2f(600.0f, cmdRow0 + cmdStep * 2.0f), TQ::ButtonKind::PRIMARY, nullptr,
                         isVi ? "Quay lại" : "Back",
                         titleBtnBackHovered || titleMenuIndex == 2,
                         titleBtnBackRect);
     } else if (titleSubMenu == TitleSubMenu::MODE_SELECT) {
-        drawTitleButton(sf::Vector2f(600.0f, 275.0f), 1.18f,
+        drawCommandBoard(isVi ? "CHỌN THẾ TRẬN" : "CHOOSE BATTLE");
+        drawTitleButton(sf::Vector2f(600.0f, cmdRow0), TQ::ButtonKind::PRIMARY, nullptr,
                         isVi ? "Đấu 2 Người (PvP)" : "Two Players (PvP)",
                         titleBtnPvpHovered || titleMenuIndex == 0,
                         titleBtnPvpRect);
-        drawTitleButton(sf::Vector2f(600.0f, 355.0f), 1.18f,
+        drawTitleButton(sf::Vector2f(600.0f, cmdRow0 + cmdStep), TQ::ButtonKind::PRIMARY, nullptr,
                         isVi ? "Đấu Với Máy (AI)" : "Play vs AI",
                         titleBtnPvaiHovered || titleMenuIndex == 1,
                         titleBtnPvaiRect);
-        drawTitleButton(sf::Vector2f(600.0f, 435.0f), 1.18f,
+        drawTitleButton(sf::Vector2f(600.0f, cmdRow0 + cmdStep * 2.0f), TQ::ButtonKind::PRIMARY, nullptr,
                         isVi ? "Quay lại" : "Back",
                         titleBtnModeBackHovered || titleMenuIndex == 2,
                         titleBtnModeBackRect);

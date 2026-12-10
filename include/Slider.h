@@ -13,6 +13,8 @@ private:
     float minValue, maxValue;
     float currentValue;
     bool isDragging;
+    bool showHeader = true;   // vẽ nhãn + % phía trên thanh (tắt khi thẻ tự vẽ)
+    bool dimmed = false;      // kênh đang tắt: vẽ màu tối
     std::string title;
     sf::Font& font;
     std::function<void(float)> onValueChanged;
@@ -28,6 +30,8 @@ public:
 
     void setPosition(float x, float y) { posX = x; posY = y; }
     void setWidth(float w) { trackWidth = w; }
+    void setShowHeader(bool show) { showHeader = show; }
+    void setDimmed(bool d) { dimmed = d; }
     void setTitle(const std::string& t) { title = t; }
     void setLabel(const std::string& l) { title = l; }
     std::string getTitle() const { return title; }
@@ -55,6 +59,7 @@ public:
     }
 
     void draw(sf::RenderWindow& window) {
+      if (showHeader) {
         // Draw title drop shadow & text with proper UTF-8 decoding
         sf::String utf8Title = sf::String::fromUtf8(title.begin(), title.end());
 
@@ -97,6 +102,7 @@ public:
         valText.setString(ss.str());
         valText.setPosition(posX + trackWidth - vb.width, posY - 23.0f);
         window.draw(valText);
+      }
 
         // Draw track (Carved Rosewood lacquer trough)
         sf::RectangleShape trackBg(sf::Vector2f(trackWidth, trackHeight));
@@ -115,7 +121,7 @@ public:
             // Phần đã chọn: đỏ son phẳng
             sf::RectangleShape fillTrack(sf::Vector2f(fillW, trackHeight));
             fillTrack.setPosition(posX, posY);
-            fillTrack.setFillColor(sf::Color(170, 38, 24));
+            fillTrack.setFillColor(dimmed ? sf::Color(84, 46, 36) : sf::Color(170, 38, 24));
             window.draw(fillTrack);
         }
 
@@ -127,7 +133,7 @@ public:
         knob.setOrigin(knobHalf, knobHalf);
         knob.setPosition(knobX, knobY);
         knob.setRotation(45.0f);
-        knob.setFillColor(isDragging ? sf::Color(232, 196, 108) : sf::Color(196, 154, 72));
+        knob.setFillColor(isDragging ? sf::Color(232, 196, 108) : (dimmed ? sf::Color(122, 94, 46) : sf::Color(196, 154, 72)));
         knob.setOutlineThickness(2.0f);
         knob.setOutlineColor(sf::Color(27, 21, 18));
         window.draw(knob);
