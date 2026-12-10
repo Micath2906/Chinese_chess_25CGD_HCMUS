@@ -493,9 +493,13 @@ std::string BanCo::layMoTaNuocDi(const NuocDi& nd, bool tiengViet) const {
 std::string BanCo::layMoTaNuocDiNgan(const NuocDi& nd, bool tiengViet) const {
     if (nd.hangBatDau < 0) return "";
     std::string tenQ = translatePieceName(nd.tenQuan, tiengViet);
-    std::string sep = nd.quanBiAn ? "x" : "->";
-    return tenQ + " " + std::to_string(nd.hangBatDau) + "," + std::to_string(nd.cotBatDau) + 
-           sep + std::to_string(nd.hangKetThuc) + "," + std::to_string(nd.cotKetThuc);
+    // Same coordinates as the labels drawn around the board:
+    // rows A..J from the top, columns 1..9 from the left (e.g. "Pháo H2xA2").
+    auto oCo = [](int hang, int cot) {
+        return std::string(1, static_cast<char>('A' + hang)) + std::to_string(cot + 1);
+    };
+    std::string sep = nd.quanBiAn ? "x" : "-";
+    return tenQ + " " + oCo(nd.hangBatDau, nd.cotBatDau) + sep + oCo(nd.hangKetThuc, nd.cotKetThuc);
 }
 
 bool BanCo::luuFile(const std::string& duongDan) const {

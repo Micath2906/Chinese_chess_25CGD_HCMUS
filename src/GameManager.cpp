@@ -64,9 +64,9 @@ GameManager::GameManager()
       selectedSlot(0),
       quanDangChon(nullptr),
       viTriConTro(9, 4),
-      kichThuocO(68.0f),
-      offsetX(328.0f),
-      offsetY(110.0f),
+      kichThuocO(65.0f),
+      offsetX(340.0f),
+      offsetY(120.0f),
       thoiGianVanDau(600.0f), // 10 minutes default
       thoiGianConDo(600.0f),
       thoiGianConDen(600.0f),
@@ -1047,14 +1047,14 @@ void GameManager::khoiTaoNutTrongGame() {
     // 1. In-game Left Panel Action Buttons (Player 1 / Red)
     // Row 1 (Y=308): Draw & Resign for Player 1 (Red)
     if (cheDoChoi != CheDoChoi::VOI_MAY || aiPlayerSide == Mau::DO) {
-        auto btnDraw = std::make_unique<Button>(35.0f, 308.0f, 115.0f, 38.0f, Loc::get(LocKey::DRAW_OFFER), font, [this]() {
+        auto btnDraw = std::make_unique<Button>(26.0f, 262.0f, 115.0f, 36.0f, Loc::get(LocKey::DRAW_OFFER), font, [this]() {
             thucHienXinHoa(Mau::DO);
         });
         btnDraw->setCharacterSize(14);
         btnDraw->setColors(sf::Color(45, 52, 65, 240), sf::Color(65, 80, 105, 255), sf::Color(35, 40, 52, 255));
         inGameButtons.push_back(std::move(btnDraw));
 
-        auto btnResign = std::make_unique<Button>(160.0f, 308.0f, 115.0f, 38.0f, Loc::get(LocKey::SURRENDER), font, [this]() {
+        auto btnResign = std::make_unique<Button>(151.0f, 262.0f, 115.0f, 36.0f, Loc::get(LocKey::SURRENDER), font, [this]() {
             thucHienDauHang(Mau::DO);
         });
         btnResign->setCharacterSize(14);
@@ -1062,8 +1062,8 @@ void GameManager::khoiTaoNutTrongGame() {
         inGameButtons.push_back(std::move(btnResign));
     }
 
-    // Help '?' button (42x38 at 35, 716)
-    auto btnHelp = std::make_unique<Button>(35.0f, 716.0f, 42.0f, 38.0f, "?", fontBold, [this]() {
+    // Help '?' button, below the match info panel (it used to sit under it)
+    auto btnHelp = std::make_unique<Button>(26.0f, 730.0f, 42.0f, 38.0f, "?", fontBold, [this]() {
         soundManager.play(SoundType::CLICK);
         hienToast(Loc::getLanguage() == Language::TIENG_VIET 
             ? "WASD/Mũi tên: Chọn ô • Enter/Space: Đi cờ • ESC: Menu" 
@@ -1073,8 +1073,8 @@ void GameManager::khoiTaoNutTrongGame() {
     btnHelp->setColors(sf::Color(65, 55, 35, 240), sf::Color(105, 90, 55, 255), sf::Color(45, 38, 25, 255));
     inGameButtons.push_back(std::move(btnHelp));
 
-    // Match Menu [ESC] button at X = 82.0f, Y = 716.0f, W = 193.0f, H = 38.0f
-    auto btnOpen = std::make_unique<Button>(82.0f, 716.0f, 193.0f, 38.0f, Loc::get(LocKey::BTN_GAME_MENU), font, [this]() {
+    // Match Menu [ESC] button next to the help button
+    auto btnOpen = std::make_unique<Button>(76.0f, 730.0f, 190.0f, 38.0f, Loc::get(LocKey::BTN_GAME_MENU), font, [this]() {
         moMenuPopUp();
     });
     btnOpen->setCharacterSize(14);
@@ -1084,14 +1084,14 @@ void GameManager::khoiTaoNutTrongGame() {
     // 2. In-game Right Panel Action Buttons (Player 2 / Black)
     // Row 1 (Y=308): Draw & Resign for Player 2 (Black)
     if (cheDoChoi != CheDoChoi::VOI_MAY || aiPlayerSide == Mau::DEN) {
-        auto btnDrawP2 = std::make_unique<Button>(925.0f, 308.0f, 115.0f, 38.0f, Loc::get(LocKey::DRAW_OFFER), font, [this]() {
+        auto btnDrawP2 = std::make_unique<Button>(934.0f, 262.0f, 115.0f, 36.0f, Loc::get(LocKey::DRAW_OFFER), font, [this]() {
             thucHienXinHoa(Mau::DEN);
         });
         btnDrawP2->setCharacterSize(14);
         btnDrawP2->setColors(sf::Color(45, 52, 65, 240), sf::Color(65, 80, 105, 255), sf::Color(35, 40, 52, 255));
         inGameRightButtons.push_back(std::move(btnDrawP2));
 
-        auto btnResignP2 = std::make_unique<Button>(1050.0f, 308.0f, 115.0f, 38.0f, Loc::get(LocKey::SURRENDER), font, [this]() {
+        auto btnResignP2 = std::make_unique<Button>(1059.0f, 262.0f, 115.0f, 36.0f, Loc::get(LocKey::SURRENDER), font, [this]() {
             thucHienDauHang(Mau::DEN);
         });
         btnResignP2->setCharacterSize(14);
@@ -2901,10 +2901,13 @@ void GameManager::taiTextures() {
     texturePlayBg     = am.texture(TextureId::BACKGROUND_PAVILION);
     textureBanCo      = am.texture(TextureId::BOARD);
 
-    // Board parameters (centered on 1200x800)
-    kichThuocO = 68.0f;
-    offsetX    = 328.0f;
-    offsetY    = 110.0f;
+    // Board parameters (centered on 1200x800).
+    // 65px cells + 50px rim leave room for the 29px pieces AND the coordinate
+    // labels, so pieces never spill past the board edge or cover the labels.
+    // Board surface: x 290..910, y 70..755; ebony bezel adds 12px each side.
+    kichThuocO = 65.0f;
+    offsetX    = 340.0f;
+    offsetY    = 120.0f;
 
     // Load pieces
     const std::vector<std::string> pieceTypes = { "Tuong", "Si", "Voi", "Ma", "Xe", "Phao", "Tot" };
@@ -2998,6 +3001,11 @@ void GameManager::ve() {
                 bgSprite.setScale(coverScale, coverScale);
                 window.draw(bgSprite);
             }
+            // Dim the whole window (not only the 1200x800 viewport) so the
+            // side areas on 16:9 screens get the same tint as the centre.
+            sf::RectangleShape dim(sf::Vector2f(winW, winH));
+            dim.setFillColor(sf::Color(10, 8, 12, 120));
+            window.draw(dim);
         } else if (trangThai == TrangThai::TITLE_SCREEN ||
                    trangThai == TrangThai::PVP_SETUP ||
                    trangThai == TrangThai::PVAI_SETUP ||
@@ -3041,20 +3049,9 @@ void GameManager::ve() {
         trangThai == TrangThai::INTRODUCTION_MENU ||
         trangThai == TrangThai::LOAD_MENU ||
         trangThai == TrangThai::DANG_CHOI) {
-        const sf::Texture& titleBg = AssetManager::get().texture(TextureId::TITLE_BACKGROUND);
-        if (titleBg.getSize().x > 0) {
-            sf::Sprite bgSprite(titleBg);
-            float tw = static_cast<float>(titleBg.getSize().x);
-            float th = static_cast<float>(titleBg.getSize().y);
-            float scale = std::max(1200.0f / tw, 800.0f / th);
-            bgSprite.setOrigin(tw / 2.0f, th / 2.0f);
-            bgSprite.setPosition(600.0f, 400.0f);
-            bgSprite.setScale(scale, scale);
-            window.draw(bgSprite);
-        }
-        if (trangThai == TrangThai::DANG_CHOI) {
-            FantasyUI::get().drawFullDimOverlay(window, sf::Color(10, 8, 12, 120));
-        }
+        // The background was already drawn to cover the whole window above.
+        // Drawing it a second time at the 1200x800 scale left a visible seam
+        // at the viewport edges on 16:9 / fullscreen.
     } else {
         atmosphere.draw(window);
     }
@@ -3143,7 +3140,7 @@ void GameManager::ve() {
 void GameManager::veBanCoTruyenThong() {
     float gridW = (BanCo::getSOCOT() - 1) * kichThuocO;
     float gridH = (BanCo::getSOHANG() - 1) * kichThuocO;
-    float margin = 34.0f;
+    float margin = 50.0f;
     float bx = offsetX - margin;
     float by = offsetY - margin;
     float boardW = gridW + margin * 2.0f;
@@ -3306,7 +3303,7 @@ void GameManager::veBanCoTruyenThong() {
         for (int c = 0; c < BanCo::getSOCOT(); ++c) {
             sf::Text tTop;
             tTop.setFont(font);
-            tTop.setCharacterSize(14);
+            tTop.setCharacterSize(12);
             tTop.setStyle(sf::Text::Bold);
             tTop.setString(std::to_string(c + 1));
             tTop.setFillColor(coordCol);
@@ -3317,13 +3314,13 @@ void GameManager::veBanCoTruyenThong() {
 
             sf::Text tBot;
             tBot.setFont(font);
-            tBot.setCharacterSize(14);
+            tBot.setCharacterSize(12);
             tBot.setStyle(sf::Text::Bold);
             tBot.setString(std::to_string(BanCo::getSOCOT() - c));
             tBot.setFillColor(coordCol);
             sf::FloatRect bb = tBot.getLocalBounds();
             tBot.setOrigin(std::round(bb.left + bb.width / 2.0f), 0.0f);
-            tBot.setPosition(std::round(offsetX + c * kichThuocO), std::round(by + boardH - 22.0f));
+            tBot.setPosition(std::round(offsetX + c * kichThuocO), std::round(by + boardH - 20.0f));
             window.draw(tBot);
         }
 
@@ -3331,20 +3328,20 @@ void GameManager::veBanCoTruyenThong() {
         for (int r = 0; r < BanCo::getSOHANG(); ++r) {
             sf::Text tLeft;
             tLeft.setFont(font);
-            tLeft.setCharacterSize(14);
+            tLeft.setCharacterSize(12);
             tLeft.setStyle(sf::Text::Bold);
             tLeft.setString(std::string(1, rowLetters[r]));
             tLeft.setFillColor(coordCol);
-            tLeft.setPosition(std::round(bx + 10.0f), std::round(offsetY + r * kichThuocO - 9.0f));
+            tLeft.setPosition(std::round(bx + 9.0f), std::round(offsetY + r * kichThuocO - 8.0f));
             window.draw(tLeft);
 
             sf::Text tRight;
             tRight.setFont(font);
-            tRight.setCharacterSize(14);
+            tRight.setCharacterSize(12);
             tRight.setStyle(sf::Text::Bold);
             tRight.setString(std::string(1, rowLetters[r]));
             tRight.setFillColor(coordCol);
-            tRight.setPosition(std::round(bx + boardW - 20.0f), std::round(offsetY + r * kichThuocO - 9.0f));
+            tRight.setPosition(std::round(bx + boardW - 18.0f), std::round(offsetY + r * kichThuocO - 8.0f));
             window.draw(tRight);
         }
     }
@@ -3834,9 +3831,9 @@ void GameManager::veThanhThongBao() {
     float pulse = 0.5f + 0.5f * std::sin(bannerPulseClock.getElapsedTime().asSeconds() * 8.0f);
 
     float bw = 460.0f;
-    float bh = 46.0f;
+    float bh = 38.0f;
     float bx = (1200.0f - bw) / 2.0f;
-    float by = 20.0f;
+    float by = 6.0f;
 
     if (banCo.getKetThuc()) {
         sf::RectangleShape banner(sf::Vector2f(bw, bh));
@@ -3923,9 +3920,9 @@ void GameManager::veThanhThongBao() {
         window.draw(t);
     } else {
         float tw = 320.0f;
-        float th = 42.0f;
+        float th = 36.0f;
         float tx = (1200.0f - tw) / 2.0f;
-        float ty = 22.0f;
+        float ty = 7.0f;
 
         sf::RectangleShape banner(sf::Vector2f(tw, th));
         banner.setPosition(tx, ty);
@@ -3957,15 +3954,19 @@ void GameManager::veThanhThongBao() {
         window.draw(t);
     }
 
-    // Incense countdown timer (Stage 3.4) at X = 450.0f, Y = 72.0f, W = 300.0f, H = 16.0f
+    // Incense countdown timer: in the gap between the banner (ends y=46) and the
+    // board bezel (starts y=58), so it no longer cuts across the board frame.
     float totalTime = (thoiGianVanDau > 0.0f ? thoiGianVanDau : 600.0f);
     float curTime = isRed ? thoiGianConDo : thoiGianConDen;
-    FantasyUI::get().drawIncenseTimer(window, sf::FloatRect(450.0f, 72.0f, 300.0f, 16.0f), curTime, totalTime);
+    FantasyUI::get().drawIncenseTimer(window, sf::FloatRect(450.0f, 47.0f, 300.0f, 8.0f), curTime, totalTime);
 }
 
 void GameManager::veThanhBenTrai() {
-    float px = 35.0f;
-    float py = 110.0f;
+    // Left column layout (1200x800 space), aligned with the board bezel y=58..768:
+    //   player card 58..250 | draw/resign 262..298 | captured tray 310..450
+    //   match info 462..718 | help + match menu 730..768
+    float px = 26.0f;
+    float py = 58.0f;
     float pw = 240.0f;
     float ph = 190.0f;
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
@@ -3980,7 +3981,7 @@ void GameManager::veThanhBenTrai() {
         return std::string(buf);
     };
 
-    // 1. Player 1 Card (Red) - EBONY_WOOD (X=35, Y=110, W=240, H=192)
+    // 1. Player 1 Card (Red) - EBONY_WOOD
     FantasyUI::get().drawPanel(window, sf::FloatRect(px, py, pw, 192.0f), OrientalPanelStyle::EBONY_WOOD);
 
     // Header strip: Red lacquer
@@ -3995,7 +3996,10 @@ void GameManager::veThanhBenTrai() {
     tHead1.setFont(fontBold);
     tHead1.setCharacterSize(13);
     tHead1.setStyle(sf::Text::Bold);
-    tHead1.setString(toUtf8(tiengViet ? "BÊN ĐỎ - TIÊN" : "RED - FIRST"));
+    bool redIsAi = (cheDoChoi == CheDoChoi::VOI_MAY && aiPlayerSide == Mau::DEN);
+    tHead1.setString(toUtf8(tiengViet
+        ? (redIsAi ? "ĐỐI THỦ MÁY - TIÊN" : "BÊN ĐỎ - TIÊN")
+        : (redIsAi ? "AI - FIRST" : "RED - FIRST")));
     tHead1.setFillColor(isRedTurn ? sf::Color(255, 240, 200) : sf::Color(220, 180, 175));
     sf::FloatRect thb1 = tHead1.getLocalBounds();
     tHead1.setOrigin(std::round(thb1.left + thb1.width / 2.0f), std::round(thb1.top + thb1.height / 2.0f));
@@ -4067,13 +4071,13 @@ void GameManager::veThanhBenTrai() {
 
     // 3. Captured Pieces Tray for Red (displays Black pieces captured by Red)
     std::string capTitleRed = tiengViet ? "QUÂN ĐÃ BẮT (ĐỎ)" : "CAPTURED PIECES (RED)";
-    veKhayQuanBiAn(px, 356.0f, pw, 140.0f, Mau::DEN, capTitleRed);
+    veKhayQuanBiAn(px, 310.0f, pw, 140.0f, Mau::DEN, capTitleRed);
 
-    // 4. Match Status Panel at X=35.0f, Y=508.0f, W=240.0f, H=247.0f (Symmetrical to Move History)
+    // 4. Match Status Panel (the help/menu buttons sit below it at y=730)
     float infoX = px;
-    float infoY = 508.0f;
+    float infoY = 462.0f;
     float infoW = pw;
-    float infoH = 247.0f;
+    float infoH = 256.0f;
 
     FantasyUI::get().drawPanel(window, sf::FloatRect(infoX, infoY, infoW, infoH), OrientalPanelStyle::EBONY_WOOD);
 
@@ -4189,7 +4193,14 @@ void GameManager::veThanhBenTrai() {
 }
 
 void GameManager::veKhayQuanBiAn(float x, float y, float w, float h, Mau mauQuanBiAn, const std::string& tieuDe) {
-    FantasyUI::get().drawPanel(window, sf::FloatRect(x, y, w, h), OrientalPanelStyle::JADE_INSET);
+    // Same framed ebony panel + dark inset as the info / history panels
+    FantasyUI::get().drawPanel(window, sf::FloatRect(x, y, w, h), OrientalPanelStyle::EBONY_WOOD);
+    sf::RectangleShape trayInset(sf::Vector2f(w - 18.0f, h - 18.0f));
+    trayInset.setPosition(x + 9.0f, y + 9.0f);
+    trayInset.setFillColor(sf::Color(32, 20, 15));
+    trayInset.setOutlineThickness(1.0f);
+    trayInset.setOutlineColor(sf::Color(140, 102, 48, 175));
+    window.draw(trayInset);
 
     sf::Text capTitle;
     capTitle.setFont(fontBold);
@@ -4199,12 +4210,12 @@ void GameManager::veKhayQuanBiAn(float x, float y, float w, float h, Mau mauQuan
     capTitle.setFillColor(sf::Color(225, 200, 155));
     sf::FloatRect ctbTitle = capTitle.getLocalBounds();
     capTitle.setOrigin(std::round(ctbTitle.left + ctbTitle.width / 2.0f), std::round(ctbTitle.top));
-    capTitle.setPosition(std::round(x + w / 2.0f), y + 7.0f);
+    capTitle.setPosition(std::round(x + w / 2.0f), y + 14.0f);
     window.draw(capTitle);
 
     int capCount = 0;
-    float startChipX = x + 12.0f;
-    float startChipY = y + 26.0f;
+    float startChipX = x + 15.0f;
+    float startChipY = y + 36.0f;
     float chipR = 13.0f;
     float chipStepX = 36.0f;
     float chipStepY = 32.0f;
@@ -4268,22 +4279,22 @@ void GameManager::veKhayQuanBiAn(float x, float y, float w, float h, Mau mauQuan
     if (capCount == 0) {
         sf::Text noCap;
         noCap.setFont(fontBold);
-        noCap.setCharacterSize(16);
+        noCap.setCharacterSize(14);
         noCap.setStyle(sf::Text::Bold);
         noCap.setString(toUtf8(Loc::getLanguage() == Language::TIENG_VIET ? "Chưa có quân bị bắt" : "No captured pieces"));
-        noCap.setFillColor(sf::Color(255, 235, 175));
-        noCap.setOutlineThickness(1.0f);
-        noCap.setOutlineColor(sf::Color(20, 14, 8, 220));
+        noCap.setFillColor(sf::Color(190, 165, 125));
         sf::FloatRect ncb = noCap.getLocalBounds();
         noCap.setOrigin(std::round(ncb.left + ncb.width / 2.0f), std::round(ncb.top + ncb.height / 2.0f));
-        noCap.setPosition(std::round(x + w / 2.0f), std::round(y + h / 2.0f + 6.0f));
+        noCap.setPosition(std::round(x + w / 2.0f), std::round(y + h / 2.0f + 10.0f));
         window.draw(noCap);
     }
 }
 
 void GameManager::veThanhBenPhai() {
-    float px = 925.0f;
-    float py = 110.0f;
+    // Right column mirrors the left one: card 58..250 | draw/resign 262..298
+    // | captured tray 310..450 | move history 462..768
+    float px = 934.0f;
+    float py = 58.0f;
     float pw = 240.0f;
     float ph = 190.0f;
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
@@ -4298,7 +4309,7 @@ void GameManager::veThanhBenPhai() {
         return std::string(buf);
     };
 
-    // 1. Player 2 Card (Black) - EBONY_WOOD (X=925, Y=110, W=240, H=192)
+    // 1. Player 2 Card (Black) - EBONY_WOOD
     FantasyUI::get().drawPanel(window, sf::FloatRect(px, py, pw, 192.0f), OrientalPanelStyle::EBONY_WOOD);
 
     // Header strip: Dark indigo / navy lacquer
@@ -4313,9 +4324,10 @@ void GameManager::veThanhBenPhai() {
     tHead2.setFont(fontBold);
     tHead2.setCharacterSize(13);
     tHead2.setStyle(sf::Text::Bold);
+    bool blackIsAi = (cheDoChoi == CheDoChoi::VOI_MAY && aiPlayerSide == Mau::DO);
     tHead2.setString(toUtf8(tiengViet
-        ? (cheDoChoi == CheDoChoi::VOI_MAY ? "ĐỐI THỦ MÁY (AI)" : "BÊN ĐEN - HẬU")
-        : (cheDoChoi == CheDoChoi::VOI_MAY ? "AI OPPONENT" : "BLACK - SECOND")));
+        ? (blackIsAi ? "ĐỐI THỦ MÁY - HẬU" : "BÊN ĐEN - HẬU")
+        : (blackIsAi ? "AI - SECOND" : "BLACK - SECOND")));
     tHead2.setFillColor(isBlackTurn ? sf::Color(220, 240, 255) : sf::Color(170, 190, 210));
     sf::FloatRect thb2 = tHead2.getLocalBounds();
     tHead2.setOrigin(std::round(thb2.left + thb2.width / 2.0f), std::round(thb2.top + thb2.height / 2.0f));
@@ -4346,11 +4358,7 @@ void GameManager::veThanhBenPhai() {
     bSide.setFont(fontBold);
     bSide.setCharacterSize(12);
     bSide.setStyle(sf::Text::Bold);
-    if (cheDoChoi == CheDoChoi::VOI_MAY) {
-        bSide.setString(toUtf8("AI (" + Loc::get((aiDifficulty == DoKho::DE) ? LocKey::DIFF_EASY : ((aiDifficulty == DoKho::TRUNG_BINH) ? LocKey::DIFF_MED : LocKey::DIFF_HARD)) + ")"));
-    } else {
-        bSide.setString(toUtf8(tiengViet ? "Quân Đen" : "Black Pieces"));
-    }
+    bSide.setString(toUtf8(tiengViet ? "Quân Đen" : "Black Pieces"));
     bSide.setFillColor(isBlackTurn ? sf::Color(170, 210, 255) : sf::Color(140, 165, 195));
     bSide.setPosition(px + 84.0f, py + 88.0f);
     window.draw(bSide);
@@ -4391,13 +4399,13 @@ void GameManager::veThanhBenPhai() {
 
     // 3. Captured Pieces Tray for Black (displays Red pieces captured by Black)
     std::string capTitleBlack = tiengViet ? "QUÂN ĐÃ BẮT (ĐEN)" : "CAPTURED PIECES (BLACK)";
-    veKhayQuanBiAn(px, 356.0f, pw, 140.0f, Mau::DO, capTitleBlack);
+    veKhayQuanBiAn(px, 310.0f, pw, 140.0f, Mau::DO, capTitleBlack);
 
-    // 4. Move History Box (KỲ PHỔ) at X=925.0f, Y=508.0f, W=240.0f, H=247.0f
-    float histX = 925.0f;
-    float histY = 508.0f;
-    float histW = 240.0f;
-    float histH = 247.0f;
+    // 4. Move History Box (KỲ PHỔ)
+    float histX = px;
+    float histY = 462.0f;
+    float histW = pw;
+    float histH = 306.0f;
 
     FantasyUI::get().drawPanel(window, sf::FloatRect(histX, histY, histW, histH), OrientalPanelStyle::EBONY_WOOD);
 
@@ -4444,8 +4452,8 @@ void GameManager::veThanhBenPhai() {
         window.draw(emptyT);
     } else {
         float col0X = histX + 13.0f;
-        float col1X = histX + 37.0f;
-        float col2X = histX + 132.0f;
+        float col1X = histX + 34.0f;
+        float col2X = histX + 134.0f;
         float headerY = histY + 36.0f;
 
         // Table Headers
@@ -4484,7 +4492,8 @@ void GameManager::veThanhBenPhai() {
         // Calculate rounds
         size_t totalMoves = lichSu.size();
         size_t totalRounds = (totalMoves + 1) / 2;
-        size_t maxDisplay = 8;
+        // As many 22px rows as fit under the table header
+        size_t maxDisplay = static_cast<size_t>(std::max(1.0f, (histY + histH - 14.0f - (headerY + 22.0f)) / 22.0f));
         size_t startRound = (totalRounds > maxDisplay) ? (totalRounds - maxDisplay) : 0;
         float rowY = headerY + 22.0f;
 
@@ -4517,7 +4526,7 @@ void GameManager::veThanhBenPhai() {
                 rTxt.setString(toUtf8(redDesc));
                 rTxt.setFillColor(sf::Color(255, 150, 140));
                 sf::FloatRect tb = rTxt.getLocalBounds();
-                float maxColW = 90.0f;
+                float maxColW = 92.0f;
                 if (tb.width > maxColW) {
                     rTxt.setScale(maxColW / tb.width, 1.0f);
                 }
@@ -4536,7 +4545,7 @@ void GameManager::veThanhBenPhai() {
                 bTxt.setString(toUtf8(blackDesc));
                 bTxt.setFillColor(sf::Color(165, 210, 255));
                 sf::FloatRect tb = bTxt.getLocalBounds();
-                float maxColW = 90.0f;
+                float maxColW = 92.0f;
                 if (tb.width > maxColW) {
                     bTxt.setScale(maxColW / tb.width, 1.0f);
                 }
@@ -5777,11 +5786,13 @@ void GameManager::vePlaySetup() {
     // 1. Fullscreen Dim Backdrop over High-Res Landscape
     FantasyUI::get().drawFullDimOverlay(window, sf::Color(10, 8, 12, 175));
 
-    // 2. Main Oriental Dashboard Frame (960x650 at X=120, Y=75) — NO TOP SCROLL BANNER TITLE!
+    // 2. Main Oriental Dashboard Frame (960x595 at X=120, Y=75) — NO TOP SCROLL BANNER TITLE!
+    // Height hugs the content: the bottom buttons end at y=646, so the frame
+    // ends at 670 instead of leaving an empty 80px band under them.
     const float frameX = 120.0f;
     const float frameY = 75.0f;
     const float frameW = 960.0f;
-    const float frameH = 650.0f;
+    const float frameH = 595.0f;
 
     FantasyUI::get().drawPanel(window, sf::FloatRect(frameX, frameY, frameW, frameH), OrientalPanelStyle::EBONY_WOOD);
 
@@ -6076,7 +6087,7 @@ void GameManager::vePlaySetup() {
     footer.setFillColor(sf::Color(210, 185, 135, 200));
     sf::FloatRect fb = footer.getLocalBounds();
     footer.setOrigin(std::round(fb.left + fb.width / 2.0f), std::round(fb.top + fb.height / 2.0f));
-    footer.setPosition(600.0f, 744.0f);
+    footer.setPosition(600.0f, 694.0f);
     window.draw(footer);
 }
 
@@ -7306,7 +7317,8 @@ void GameManager::capNhatRandomRoll(float dt) {
 }
 
 void GameManager::veRandomLuot() {
-    FantasyUI::get().drawFullDimOverlay(window, sf::Color(10, 8, 12, 85));
+    // Darker backdrop: the centre texts sit straight on the bright landscape
+    FantasyUI::get().drawFullDimOverlay(window, sf::Color(10, 8, 12, 150));
 
     auto& assets = getMenuAssets();
     bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
@@ -7369,7 +7381,8 @@ void GameManager::veRandomLuot() {
     }
 
     // 2. Left Player Card (Framed with Oriental Ebony Panel)
-    sf::FloatRect cardRect1(80.0f, 130.0f, 360.0f, 480.0f);
+    // Cards end 30px under the status box (460..508) instead of leaving a 100px gap
+    sf::FloatRect cardRect1(80.0f, 130.0f, 360.0f, 410.0f);
     bool p1IsRed = rollFinished && (rollWinner == 0);
     sf::Color tint1 = p1IsRed ? sf::Color(255, 215, 215) : sf::Color(215, 235, 255);
     FantasyUI::get().drawPanel(window, cardRect1, OrientalPanelStyle::EBONY_WOOD, tint1);
@@ -7488,7 +7501,7 @@ void GameManager::veRandomLuot() {
     window.draw(stTxt1);
 
     // 3. Right Player Card (Framed with Oriental Ebony Panel)
-    sf::FloatRect cardRect2(760.0f, 130.0f, 360.0f, 480.0f);
+    sf::FloatRect cardRect2(760.0f, 130.0f, 360.0f, 410.0f);
     bool p2IsRed = rollFinished && (rollWinner == 1);
     sf::Color tint2 = p2IsRed ? sf::Color(255, 215, 215) : sf::Color(215, 235, 255);
     FantasyUI::get().drawPanel(window, cardRect2, OrientalPanelStyle::EBONY_WOOD, tint2);
@@ -8162,25 +8175,50 @@ void GameManager::veTitleScreen() {
     // 2. Lacquer Red Button Renderer for Submenus
     const sf::Texture& btnTex = am.texture(TextureId::TITLE_BTN_FRAME);
 
+    // The button texture has transparent padding around the painted frame.
+    // Measure the painted (opaque) area once, so the hover glow, the click
+    // area and the label are all centred on what the player actually sees.
+    static const sf::Texture* opaqueForTex = nullptr;
+    static sf::FloatRect opaqueRect;
+    if (btnTex.getSize().x > 0 && opaqueForTex != &btnTex) {
+        sf::Image img = btnTex.copyToImage();
+        sf::Vector2u sz = img.getSize();
+        unsigned minX = sz.x, minY = sz.y, maxX = 0, maxY = 0;
+        for (unsigned y = 0; y < sz.y; ++y) {
+            for (unsigned x = 0; x < sz.x; ++x) {
+                if (img.getPixel(x, y).a > 220) {
+                    minX = std::min(minX, x); maxX = std::max(maxX, x);
+                    minY = std::min(minY, y); maxY = std::max(maxY, y);
+                }
+            }
+        }
+        if (maxX >= minX && maxY >= minY) {
+            opaqueRect = sf::FloatRect(static_cast<float>(minX), static_cast<float>(minY),
+                                       static_cast<float>(maxX - minX + 1), static_cast<float>(maxY - minY + 1));
+        } else {
+            opaqueRect = sf::FloatRect(0.0f, 0.0f, static_cast<float>(sz.x), static_cast<float>(sz.y));
+        }
+        opaqueForTex = &btnTex;
+    }
+
     auto drawTitleButton = [&](sf::Vector2f center, float scale, const std::string& labelText, bool hovered, sf::FloatRect& outRect) {
         if (btnTex.getSize().x == 0) return;
         sf::Sprite btnSprite(btnTex);
-        float bw = static_cast<float>(btnTex.getSize().x);
-        float bh = static_cast<float>(btnTex.getSize().y);
-        btnSprite.setOrigin(bw / 2.0f, bh / 2.0f);
+        // Anchor the sprite on the centre of its painted area, not of the texture
+        btnSprite.setOrigin(opaqueRect.left + opaqueRect.width / 2.0f, opaqueRect.top + opaqueRect.height / 2.0f);
         btnSprite.setScale(scale, scale);
         btnSprite.setPosition(center);
 
-        float rw = bw * scale;
-        float rh = bh * scale;
+        float rw = opaqueRect.width * scale;
+        float rh = opaqueRect.height * scale;
         outRect = sf::FloatRect(center.x - rw / 2.0f, center.y - rh / 2.0f, rw, rh);
 
-        // Golden glow when hovered or selected
+        // Golden glow when hovered or selected, hugging the painted frame
         if (hovered) {
-            sf::RectangleShape glow(sf::Vector2f(rw + 12.0f, rh + 8.0f));
-            glow.setOrigin((rw + 12.0f) / 2.0f, (rh + 8.0f) / 2.0f);
+            sf::RectangleShape glow(sf::Vector2f(rw + 8.0f, rh + 8.0f));
+            glow.setOrigin((rw + 8.0f) / 2.0f, (rh + 8.0f) / 2.0f);
             glow.setPosition(center);
-            glow.setFillColor(sf::Color(255, 215, 80, 50));
+            glow.setFillColor(sf::Color(255, 215, 80, 40));
             glow.setOutlineThickness(2.0f);
             glow.setOutlineColor(sf::Color(255, 230, 120, 200));
             window.draw(glow);
@@ -8246,20 +8284,20 @@ void GameManager::veTitleScreen() {
                         isVi ? "Tải ván đấu" : "Load Game",
                         titleBtnLoadHovered || titleMenuIndex == 1,
                         titleBtnLoadRect);
-        drawTitleButton(sf::Vector2f(600.0f, 435.0f), 1.08f,
+        drawTitleButton(sf::Vector2f(600.0f, 435.0f), 1.18f,
                         isVi ? "Quay lại" : "Back",
                         titleBtnBackHovered || titleMenuIndex == 2,
                         titleBtnBackRect);
     } else if (titleSubMenu == TitleSubMenu::MODE_SELECT) {
-        drawTitleButton(sf::Vector2f(600.0f, 280.0f), 1.18f,
+        drawTitleButton(sf::Vector2f(600.0f, 275.0f), 1.18f,
                         isVi ? "Đấu 2 Người (PvP)" : "Two Players (PvP)",
                         titleBtnPvpHovered || titleMenuIndex == 0,
                         titleBtnPvpRect);
-        drawTitleButton(sf::Vector2f(600.0f, 360.0f), 1.18f,
+        drawTitleButton(sf::Vector2f(600.0f, 355.0f), 1.18f,
                         isVi ? "Đấu Với Máy (AI)" : "Play vs AI",
                         titleBtnPvaiHovered || titleMenuIndex == 1,
                         titleBtnPvaiRect);
-        drawTitleButton(sf::Vector2f(600.0f, 440.0f), 1.08f,
+        drawTitleButton(sf::Vector2f(600.0f, 435.0f), 1.18f,
                         isVi ? "Quay lại" : "Back",
                         titleBtnModeBackHovered || titleMenuIndex == 2,
                         titleBtnModeBackRect);
