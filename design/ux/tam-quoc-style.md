@@ -46,20 +46,28 @@ cờ xanh trong tranh nền.
 
 ## Menu tạm dừng, menu con màn hình chính, Thiết lập (v2)
 
-Ảnh: `pause_v2.jpg`, `title_orders.jpg`, `title_mode.jpg`, `settings_*_v2.jpg`.
+Ảnh: `pause_v2.jpg`, `title_orders.jpg`, `title_mode.jpg`, `settings_menu_v2.jpg`, `settings_*_v2.jpg`.
 
 - **Bỏ "Xin hòa"**: không còn nút xin hòa ở hai bảng bên và trong menu tạm dừng;
   mỗi bên chỉ còn nút **Đầu hàng** rộng hết thẻ.
 - **Menu tạm dừng**: panel sơn mài, bên trái là cờ hiệu đỏ son dọc (lượt đi,
   nước thứ mấy), bên phải tiêu đề "TẠM DỪNG TRẬN ĐẤU" và 5 nút. "Tiếp tục chơi"
   là nút `PRIMARY`, "Về Menu" là `DANGER`, còn lại `SECONDARY`.
-- **Menu con màn hình chính** ("QUÂN LỆNH": Chơi / Tải ván đấu / Quay lại và
-  "CHỌN THẾ TRẬN": PvP / AI / Quay lại): panel sơn mài với dải tiêu đề đỏ son,
-  **không có chữ Hán**, cả ba nút cùng màu đỏ son như "Chơi"; mục đang chọn có
-  viền vàng và góc hoa văn.
+- **Cờ hiệu dọc dùng chung**: `veCoHieuDoc()` (cờ đỏ son, cán đồng, đuôi én,
+  hai chữ Hán vàng) và `veAnTrienHan()` (ấn triện vuông chữ Hán trên nút).
+  Menu tạm dừng, menu con màn hình chính và Thiết lập đều dùng hai hàm này.
+- **Menu con màn hình chính** cùng khổ với menu tạm dừng (540 rộng): cờ hiệu
+  bên trái thay cho dải tiêu đề trên cùng — 軍令 + "XUẤT CHINH" cho
+  "QUÂN LỆNH" (Chơi 戰 / Tải ván đấu 卷 / Quay lại 歸), 佈陣 + "BÀY TRẬN" cho
+  "CHỌN THẾ TRẬN" (PvP 對 / AI 機 / Quay lại 歸). Cột phải: tiêu đề vàng, dòng
+  phụ, đường kẻ đồng, ba nút đỏ son cùng màu, mỗi nút có ấn triện chữ Hán.
 - **Thiết lập**:
-  - Cột trái chỉ có chữ (bỏ icon). Mục đang mở = khối đỏ son phẳng + viền vàng
-    + góc hoa văn; mục khác = sơn mài `INK` + viền đồng mờ.
+  - Cột danh mục cũng có cờ hiệu 設定 bên trái (giữa màn hình và khi đã trượt
+    sang trái). Khi đã mở một mục, dưới chữ "THIẾT LẬP" có ấn tròn chữ Hán của
+    mục đó. Mỗi mục có ấn triện: 音 Âm thanh, 弈 Lối chơi, 語 Ngôn ngữ,
+    鍵 Điều khiển. Mục đang mở = khối đỏ son phẳng + viền vàng + góc hoa văn;
+    mục khác = sơn mài `INK` + viền đồng mờ. Phím 1–4 mở nhanh từng mục.
+    Toạ độ cột trái: `SettingsLayout::leftGeo(t)`.
   - Bảng phải: dải tiêu đề `bannerStrip` đỏ son tối; nội dung gồm các **thẻ**
     (nền `INK_DEEP`, viền 1px `BRONZE_DIM`, góc hoa văn nhỏ). Toạ độ dùng chung
     cho vẽ và vùng nhấp nằm trong `namespace SettingsLayout` (`GameManager.cpp`).

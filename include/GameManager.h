@@ -438,6 +438,11 @@ private:
     void kichHoatRungManHinh(float thoiGian, float cuongDo);
     void veKhayQuanBiAn(float x, float y, float w, float h, Mau mauQuanBiAn, const std::string& tieuDe);
     void veMenuPopUpInGame();
+    // Cờ hiệu đỏ son dọc (đuôi én) với hai chữ Hán; trả về y ngay dưới gạch ngang.
+    float veCoHieuDoc(sf::FloatRect r, const wchar_t* g1, const wchar_t* g2,
+                      const char* fb1, const char* fb2, unsigned glyphSize);
+    // Ấn triện vuông nhỏ chứa một chữ Hán (dùng trên nút lệnh).
+    void veAnTrienHan(sf::FloatRect q, const wchar_t* glyph, unsigned size, sf::Color glyphColor, bool hot);
     void veToast();
     
     // Screens
