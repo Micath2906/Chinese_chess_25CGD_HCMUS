@@ -95,54 +95,9 @@ void veNenMenuGiaoDien(sf::RenderWindow& window) {
 }
 
 void ve4GocLuaChon(sf::RenderWindow& window, sf::Vector2f pos, sf::Vector2f sz, float pad, float scale) {
-    auto& assets = getMenuAssets();
-    if (assets.selectCorners.getSize().x > 0) {
-        sf::Sprite sp(assets.selectCorners);
-        sp.setScale(scale, scale);
-        sp.setColor(sf::Color(220, 160, 50));
-        const float cw = 7.0f * scale;
-        const float ch = 7.0f * scale;
-
-        // Top-left
-        sp.setTextureRect(sf::IntRect(0, 0, 7, 7));
-        sp.setPosition(pos.x - pad, pos.y - pad);
-        window.draw(sp);
-
-        // Top-right
-        sp.setTextureRect(sf::IntRect(23, 0, 7, 7));
-        sp.setPosition(pos.x + sz.x + pad - cw, pos.y - pad);
-        window.draw(sp);
-
-        // Bottom-left
-        sp.setTextureRect(sf::IntRect(0, 23, 7, 7));
-        sp.setPosition(pos.x - pad, pos.y + sz.y + pad - ch);
-        window.draw(sp);
-
-        // Bottom-right
-        sp.setTextureRect(sf::IntRect(23, 23, 7, 7));
-        sp.setPosition(pos.x + sz.x + pad - cw, pos.y + sz.y + pad - ch);
-        window.draw(sp);
-    } else {
-        const float len = 10.0f;
-        const float th = 2.0f;
-        sf::Color col(220, 160, 50);
-
-        sf::RectangleShape h1(sf::Vector2f(len, th)), v1(sf::Vector2f(th, len));
-        h1.setPosition(pos.x - pad, pos.y - pad); h1.setFillColor(col); window.draw(h1);
-        v1.setPosition(pos.x - pad, pos.y - pad); v1.setFillColor(col); window.draw(v1);
-
-        sf::RectangleShape h2(sf::Vector2f(len, th)), v2(sf::Vector2f(th, len));
-        h2.setPosition(pos.x + sz.x + pad - len, pos.y - pad); h2.setFillColor(col); window.draw(h2);
-        v2.setPosition(pos.x + sz.x + pad - th, pos.y - pad); v2.setFillColor(col); window.draw(v2);
-
-        sf::RectangleShape h3(sf::Vector2f(len, th)), v3(sf::Vector2f(th, len));
-        h3.setPosition(pos.x - pad, pos.y + sz.y + pad - th); h3.setFillColor(col); window.draw(h3);
-        v3.setPosition(pos.x - pad, pos.y + sz.y + pad - len); v3.setFillColor(col); window.draw(v3);
-
-        sf::RectangleShape h4(sf::Vector2f(len, th)), v4(sf::Vector2f(th, len));
-        h4.setPosition(pos.x + sz.x + pad - len, pos.y + sz.y + pad - th); h4.setFillColor(col); window.draw(h4);
-        v4.setPosition(pos.x + sz.x + pad - th, pos.y + sz.y + pad - len); v4.setFillColor(col); window.draw(v4);
-    }
+    // Góc hoa văn 回 bằng đồng thau, màu phẳng (thay cho sprite góc cũ)
+    float s = std::max(3.0f, 3.0f * scale);
+    TQ::fretCorners(window, pos.x - pad, pos.y - pad, sz.x + 2.0f * pad, sz.y + 2.0f * pad, s, TQ::GOLD);
 }
 
 // Button
@@ -227,6 +182,15 @@ void Button::setCharacterSize(unsigned int size) {
 }
 
 void Button::setColors(sf::Color normal, sf::Color hover, sf::Color pressed) {
+    if (!kindExplicit) {
+        // Suy ra kiểu nút từ màu nền cũ: chỉ màu tối, đậm mới mang nghĩa
+        int mx = std::max({ (int)normal.r, (int)normal.g, (int)normal.b });
+        if (mx < 140) {
+            if (normal.r > normal.b + 20 && normal.r > normal.g + 20) kind = TQ::ButtonKind::DANGER;
+            else if (normal.b > normal.r + 25) kind = TQ::ButtonKind::BLUE;
+            else kind = TQ::ButtonKind::SECONDARY;
+        }
+    }
     colorNormal = normal;
     colorHover = hover;
     colorPressed = pressed;
@@ -272,38 +236,10 @@ void Button::draw(sf::RenderWindow& window) {
     bool isHighlighted = (hovered || selected) && enabled;
     sf::Vector2f pos = shape.getPosition();
     sf::Vector2f sz = shape.getSize();
+    bool pressed = isHighlighted && sf::Mouse::isButtonPressed(sf::Mouse::Left) && hovered;
 
-    auto& fui = FantasyUI::get();
-    if (fui.isLoaded() && fui.texFantasy.getSize().x > 0) {
-        sf::IntRect srcRect = isHighlighted ? fui.rcBtnHover : fui.rcBtnNormal;
-        sf::FloatRect dstRect(pos.x, pos.y, sz.x, sz.y);
-        sf::Color tint = !enabled ? sf::Color(120, 120, 120, 200) : sf::Color::White;
-        fui.draw9Slice(window, fui.texFantasy, srcRect, 18, 10, 18, 10, dstRect, tint);
-    } else {
-        // 1. Draw rich dark rosewood plaque base
-        sf::RectangleShape drawShape(sz);
-        drawShape.setPosition(pos);
-
-        if (!enabled) {
-            drawShape.setFillColor(sf::Color(35, 28, 24, 210));
-            drawShape.setOutlineThickness(1.2f);
-            drawShape.setOutlineColor(sf::Color(90, 75, 65, 180));
-        } else if (isHighlighted) {
-            drawShape.setFillColor(sf::Color(65, 42, 25, 255));
-            drawShape.setOutlineThickness(2.0f);
-            drawShape.setOutlineColor(sf::Color(235, 185, 75, 255));
-        } else {
-            drawShape.setFillColor(sf::Color(42, 28, 20, 245));
-            drawShape.setOutlineThickness(1.5f);
-            drawShape.setOutlineColor(sf::Color(160, 115, 65, 220));
-        }
-        window.draw(drawShape);
-    }
-
-    // 2. Corner brackets on highlight
-    if (isHighlighted) {
-        ve4GocLuaChon(window, pos, sz, 2.0f, 1.8f);
-    }
+    // 1-2. Nút phẳng Tam Quốc (khối màu + viền đồng + góc hoa văn khi chọn)
+    TQ::flatButton(window, sf::FloatRect(pos.x, pos.y, sz.x, sz.y), kind, isHighlighted, enabled, pressed);
 
     // 3. Draw icon if attached
     if (texIcon && texIcon->getSize().x > 0 && enabled) {
@@ -316,9 +252,9 @@ void Button::draw(sf::RenderWindow& window) {
 
         iconSp.setPosition(pos.x + 12.0f, pos.y + (sz.y - iconH) / 2.0f);
         if (isHighlighted) {
-            iconSp.setColor(sf::Color(255, 235, 150));
+            iconSp.setColor(TQ::GOLD);
         } else {
-            iconSp.setColor(sf::Color(210, 185, 140));
+            iconSp.setColor(TQ::MUTED);
         }
         window.draw(iconSp);
     }
@@ -331,20 +267,14 @@ void Button::draw(sf::RenderWindow& window) {
                      std::round(pos.y + sz.y / 2.0f));
 
     sf::Text drawText = text;
-    if (!enabled) {
-        drawText.setFillColor(sf::Color(130, 120, 110));
-    } else if (isHighlighted) {
-        drawText.setFillColor(sf::Color(255, 248, 175));
-        drawText.setStyle(sf::Text::Bold);
-    } else {
-        drawText.setFillColor(sf::Color(255, 230, 140));
-        drawText.setStyle(sf::Text::Bold);
-    }
+    drawText.setFillColor(TQ::buttonColors(kind, isHighlighted, enabled).text);
+    drawText.setStyle(sf::Text::Bold);
+    if (pressed) drawText.move(1.0f, 1.0f);
 
-    // Carved shadow
+    // Bóng chữ khối phẳng
     sf::Text shadow = drawText;
-    shadow.setPosition(std::round(drawText.getPosition().x + 1.2f), std::round(drawText.getPosition().y + 1.2f));
-    shadow.setFillColor(sf::Color(12, 6, 3, 230));
+    shadow.move(1.0f, 1.0f);
+    shadow.setFillColor(sf::Color(0, 0, 0, 170));
     window.draw(shadow);
     window.draw(drawText);
 }

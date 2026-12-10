@@ -1,5 +1,6 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include "TamQuocTheme.h"
 #include <string>
 #include <vector>
 #include <functional>
@@ -100,6 +101,12 @@ private:
     const sf::Texture* texHover;
     const sf::Texture* texIcon;
 
+    // Kiểu nút Tam Quốc. Mặc định suy ra từ màu truyền vào setColors()
+    // (đỏ -> DANGER, chàm -> BLUE, còn lại -> SECONDARY) để các màn cũ
+    // tự đổi kiểu; nút hành động chính gọi setKind(PRIMARY).
+    TQ::ButtonKind kind = TQ::ButtonKind::SECONDARY;
+    bool kindExplicit = false;
+
     void canGiuaText();
 
 public:
@@ -113,6 +120,8 @@ public:
     void setCharacterSize(unsigned int size);
     void setFont(const sf::Font& f);
     void setColors(sf::Color normal, sf::Color hover, sf::Color pressed);
+    void setKind(TQ::ButtonKind k) { kind = k; kindExplicit = true; }
+    TQ::ButtonKind getKind() const { return kind; }
     void setEnabled(bool en) { enabled = en; }
     bool isEnabled() const { return enabled; }
     void setSelected(bool sel) {

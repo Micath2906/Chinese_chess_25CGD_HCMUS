@@ -112,56 +112,32 @@ public:
         float fillW = trackWidth * progressFraction;
 
         if (fillW > 0.0f) {
+            // Phần đã chọn: đỏ son phẳng
             sf::RectangleShape fillTrack(sf::Vector2f(fillW, trackHeight));
             fillTrack.setPosition(posX, posY);
-            fillTrack.setFillColor(sf::Color(215, 155, 45, 240)); // Amber gold fill
+            fillTrack.setFillColor(sf::Color(170, 38, 24));
             window.draw(fillTrack);
-
-            // Subtle highlight line on top edge of fill
-            sf::RectangleShape fillShine(sf::Vector2f(fillW, 2.0f));
-            fillShine.setPosition(posX, posY);
-            fillShine.setFillColor(sf::Color(255, 225, 120, 170));
-            window.draw(fillShine);
         }
 
-        // Draw knob (Polished Imperial Jade Bead)
-        float knobRadius = trackHeight * 0.72f;
+        // Núm kéo: ấn triện vuông xoay 45° (hình thoi) bằng đồng, màu phẳng
+        float knobHalf = trackHeight * 0.85f;
         float knobX = posX + fillW;
         float knobY = posY + trackHeight / 2.0f;
-
-        // Jade glow when dragging
-        if (isDragging) {
-            sf::CircleShape glow(knobRadius + 5.0f);
-            glow.setOrigin(knobRadius + 5.0f, knobRadius + 5.0f);
-            glow.setPosition(knobX, knobY);
-            glow.setFillColor(sf::Color(80, 225, 130, 85));
-            window.draw(glow);
-        }
-
-        // Jade knob body (Imperial Jade Green)
-        sf::CircleShape knob(knobRadius);
-        knob.setOrigin(knobRadius, knobRadius);
+        sf::RectangleShape knob(sf::Vector2f(knobHalf * 2.0f, knobHalf * 2.0f));
+        knob.setOrigin(knobHalf, knobHalf);
         knob.setPosition(knobX, knobY);
-        knob.setFillColor(sf::Color(32, 115, 68));
+        knob.setRotation(45.0f);
+        knob.setFillColor(isDragging ? sf::Color(232, 196, 108) : sf::Color(196, 154, 72));
         knob.setOutlineThickness(2.0f);
-        knob.setOutlineColor(sf::Color(245, 215, 100)); // Gold rim
+        knob.setOutlineColor(sf::Color(27, 21, 18));
         window.draw(knob);
 
-        // Jade translucent gleam
-        sf::CircleShape knobGleam(knobRadius * 0.45f);
-        knobGleam.setOrigin(knobRadius * 0.45f, knobRadius * 0.45f);
-        knobGleam.setPosition(knobX - knobRadius * 0.22f, knobY - knobRadius * 0.22f);
-        knobGleam.setFillColor(sf::Color(90, 210, 145, 140));
-        window.draw(knobGleam);
-
-        // Knob center stud (Gold/bronze bead)
-        sf::CircleShape knobCenter(knobRadius * 0.30f);
-        knobCenter.setOrigin(knobRadius * 0.30f, knobRadius * 0.30f);
-        knobCenter.setPosition(knobX, knobY);
-        knobCenter.setFillColor(sf::Color(255, 235, 140));
-        knobCenter.setOutlineThickness(1.0f);
-        knobCenter.setOutlineColor(sf::Color(165, 115, 30));
-        window.draw(knobCenter);
+        sf::RectangleShape stud(sf::Vector2f(knobHalf * 0.7f, knobHalf * 0.7f));
+        stud.setOrigin(knobHalf * 0.35f, knobHalf * 0.35f);
+        stud.setPosition(knobX, knobY);
+        stud.setRotation(45.0f);
+        stud.setFillColor(sf::Color(138, 28, 18));
+        window.draw(stud);
     }
 
 private:

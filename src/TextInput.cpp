@@ -87,12 +87,12 @@ void TextInput::draw(sf::RenderWindow& window) {
     if (parchmentStyle) {
         box.setOutlineThickness(2.0f);
         if (focused) {
-            box.setOutlineColor(sf::Color(215, 155, 55));
-            box.setFillColor(sf::Color(232, 212, 180));
+            box.setOutlineColor(sf::Color(170, 38, 24));
+            box.setFillColor(sf::Color(240, 228, 200));
             text.setFillColor(sf::Color(35, 18, 10));
         } else {
-            box.setOutlineColor(sf::Color(125, 85, 45));
-            box.setFillColor(sf::Color(220, 196, 160));
+            box.setOutlineColor(sf::Color(122, 94, 46));
+            box.setFillColor(sf::Color(233, 218, 184));
             text.setFillColor(sf::Color(35, 18, 10));
             placeholderText.setFillColor(sf::Color(115, 85, 55));
         }
@@ -100,11 +100,11 @@ void TextInput::draw(sf::RenderWindow& window) {
         placeholderText.setStyle(sf::Text::Bold);
     } else {
         if (focused) {
-            box.setOutlineColor(sf::Color(240, 190, 70));
-            box.setFillColor(sf::Color(35, 42, 58));
+            box.setOutlineColor(sf::Color(232, 196, 108));
+            box.setFillColor(sf::Color(40, 31, 25));
         } else {
-            box.setOutlineColor(sf::Color(70, 85, 110));
-            box.setFillColor(sf::Color(25, 30, 42));
+            box.setOutlineColor(sf::Color(122, 94, 46));
+            box.setFillColor(sf::Color(17, 13, 11));
         }
     }
 

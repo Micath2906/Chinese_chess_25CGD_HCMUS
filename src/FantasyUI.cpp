@@ -1,6 +1,7 @@
 #include "FantasyUI.h"
 #include "AssetManager.h"
 #include "Menu.h"
+#include "TamQuocTheme.h"
 #include <algorithm>
 #include <cmath>
 
@@ -128,91 +129,24 @@ void FantasyUI::drawPanel(sf::RenderWindow& window,
                           OrientalPanelStyle style,
                           const sf::Color& tint) {
     if (dstRect.width <= 0.0f || dstRect.height <= 0.0f) return;
-
-    auto drawXuanParchment = [&]() {
-        sf::RectangleShape cardBg(sf::Vector2f(dstRect.width, dstRect.height));
-        cardBg.setPosition(dstRect.left, dstRect.top);
-        sf::Color fillCol(244, 232, 204); // Kem lụa sáng ấm
-        if (tint != sf::Color::White) {
-            fillCol.r = static_cast<sf::Uint8>((fillCol.r * tint.r) / 255);
-            fillCol.g = static_cast<sf::Uint8>((fillCol.g * tint.g) / 255);
-            fillCol.b = static_cast<sf::Uint8>((fillCol.b * tint.b) / 255);
-            fillCol.a = tint.a;
-        }
-        cardBg.setFillColor(fillCol);
-        cardBg.setOutlineThickness(-2.0f);
-        cardBg.setOutlineColor(sf::Color(92, 56, 30, tint.a)); // Viền nâu đồng ấm
-        window.draw(cardBg);
-
-        if (dstRect.width > 12.0f && dstRect.height > 12.0f) {
-            sf::RectangleShape innerHighlight(sf::Vector2f(dstRect.width - 6.0f, dstRect.height - 6.0f));
-            innerHighlight.setPosition(dstRect.left + 3.0f, dstRect.top + 3.0f);
-            innerHighlight.setFillColor(sf::Color::Transparent);
-            innerHighlight.setOutlineThickness(-1.0f);
-            innerHighlight.setOutlineColor(sf::Color(210, 178, 122, 165)); // Viền trong ánh vàng kem
-            window.draw(innerHighlight);
-        }
-    };
-
-    if (style == OrientalPanelStyle::PARCHMENT_SCROLL) {
-        drawXuanParchment();
-        return;
-    }
-
-    if (loaded && texFantasy.getSize().x > 0) {
-        switch (style) {
-            case OrientalPanelStyle::EBONY_WOOD:
-                draw9Slice(window, texFantasy, rcPanelEbony, 24, 24, 24, 24, dstRect, tint);
-                return;
-            case OrientalPanelStyle::PARCHMENT_SCROLL:
-                drawXuanParchment();
-                return;
-            case OrientalPanelStyle::JADE_INSET: {
-                sf::RectangleShape slotBg(sf::Vector2f(dstRect.width, dstRect.height));
-                slotBg.setPosition(dstRect.left, dstRect.top);
-                slotBg.setFillColor(sf::Color(36, 24, 17, 238));
-                slotBg.setOutlineThickness(1.4f);
-                slotBg.setOutlineColor(sf::Color(196, 152, 72, 210));
-                window.draw(slotBg);
-                return;
-            }
-        }
-    }
-
-    // Fallback procedural drawing
+    // Phong cách Tam Quốc: vẽ thủ tục bằng màu phẳng (bộ sprite cũ có gradient).
     switch (style) {
-        case OrientalPanelStyle::EBONY_WOOD: {
-            sf::RectangleShape panelBg(sf::Vector2f(dstRect.width, dstRect.height));
-            panelBg.setPosition(dstRect.left, dstRect.top);
-            panelBg.setFillColor(sf::Color(28, 20, 16, 245));
-            panelBg.setOutlineThickness(1.8f);
-            panelBg.setOutlineColor(sf::Color(201, 154, 62, 230));
-            window.draw(panelBg);
-
-            if (dstRect.width > 20.0f && dstRect.height > 20.0f) {
-                sf::RectangleShape inner(sf::Vector2f(dstRect.width - 8.0f, dstRect.height - 8.0f));
-                inner.setPosition(dstRect.left + 4.0f, dstRect.top + 4.0f);
-                inner.setFillColor(sf::Color::Transparent);
-                inner.setOutlineThickness(1.0f);
-                inner.setOutlineColor(sf::Color(75, 50, 30, 160));
-                window.draw(inner);
+        case OrientalPanelStyle::PARCHMENT_SCROLL:
+            TQ::silkPanel(window, dstRect);
+            return;
+        case OrientalPanelStyle::JADE_INSET:
+            TQ::insetSlot(window, dstRect);
+            return;
+        case OrientalPanelStyle::EBONY_WOOD:
+        default: {
+            // tint != trắng: nhuộm nhẹ nền theo phe (đỏ / chàm) nhưng vẫn phẳng
+            sf::Color fill = TQ::INK;
+            if (tint != sf::Color::White) {
+                if (tint.r > tint.b + 20) fill = sf::Color(40, 20, 16);
+                else if (tint.b > tint.r + 20) fill = sf::Color(20, 24, 34);
             }
-            ve4GocLuaChon(window, sf::Vector2f(dstRect.left, dstRect.top),
-                          sf::Vector2f(dstRect.width, dstRect.height), 2.0f, 1.6f);
-            break;
-        }
-        case OrientalPanelStyle::PARCHMENT_SCROLL: {
-            drawXuanParchment();
-            break;
-        }
-        case OrientalPanelStyle::JADE_INSET: {
-            sf::RectangleShape slotBg(sf::Vector2f(dstRect.width, dstRect.height));
-            slotBg.setPosition(dstRect.left, dstRect.top);
-            slotBg.setFillColor(sf::Color(36, 24, 17, 238));
-            slotBg.setOutlineThickness(1.2f);
-            slotBg.setOutlineColor(sf::Color(46, 230, 166, 180));
-            window.draw(slotBg);
-            break;
+            TQ::lacquerPanel(window, dstRect, fill, dstRect.width > 60.0f && dstRect.height > 60.0f);
+            return;
         }
     }
 }
@@ -229,35 +163,7 @@ void FantasyUI::drawButton(sf::RenderWindow& window,
                            FantasyButtonStyle style) {
     (void)style;
     bool highlighted = (isHovered || isSelected) && isEnabled;
-
-    if (loaded && texFantasy.getSize().x > 0) {
-        sf::IntRect srcRect = highlighted ? rcBtnHover : rcBtnNormal;
-        sf::Color tint = !isEnabled ? sf::Color(120, 120, 120, 200) : sf::Color::White;
-        draw9Slice(window, texFantasy, srcRect, 18, 10, 18, 10, dstRect, tint);
-    } else {
-        sf::RectangleShape drawShape(sf::Vector2f(dstRect.width, dstRect.height));
-        drawShape.setPosition(dstRect.left, dstRect.top);
-
-        if (!isEnabled) {
-            drawShape.setFillColor(sf::Color(35, 28, 24, 210));
-            drawShape.setOutlineThickness(1.2f);
-            drawShape.setOutlineColor(sf::Color(90, 75, 65, 180));
-        } else if (highlighted) {
-            drawShape.setFillColor(sf::Color(65, 42, 25, 255));
-            drawShape.setOutlineThickness(2.0f);
-            drawShape.setOutlineColor(sf::Color(235, 185, 75, 255));
-        } else {
-            drawShape.setFillColor(sf::Color(42, 28, 20, 245));
-            drawShape.setOutlineThickness(1.5f);
-            drawShape.setOutlineColor(sf::Color(160, 115, 65, 220));
-        }
-        window.draw(drawShape);
-    }
-
-    if (highlighted) {
-        ve4GocLuaChon(window, sf::Vector2f(dstRect.left, dstRect.top),
-                      sf::Vector2f(dstRect.width, dstRect.height), 2.0f, 1.8f);
-    }
+    TQ::flatButton(window, dstRect, TQ::ButtonKind::SECONDARY, highlighted, isEnabled);
 
     float textOffsetLeft = 0.0f;
     if (icon && icon->getSize().x > 0 && isEnabled) {
@@ -270,11 +176,7 @@ void FantasyUI::drawButton(sf::RenderWindow& window,
         float iconH = static_cast<float>(isz.y) * sc;
 
         spIcon.setPosition(dstRect.left + 12.0f, dstRect.top + (dstRect.height - iconH) / 2.0f);
-        if (highlighted) {
-            spIcon.setColor(sf::Color(255, 235, 160));
-        } else {
-            spIcon.setColor(sf::Color(210, 180, 140));
-        }
+        spIcon.setColor(highlighted ? TQ::GOLD : TQ::MUTED);
         window.draw(spIcon);
         textOffsetLeft = iconW + 8.0f;
     }
@@ -293,19 +195,12 @@ void FantasyUI::drawButton(sf::RenderWindow& window,
         txt.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
         txt.setPosition(std::round(tx), std::round(ty));
 
-        // Soft carved shadow
         sf::Text shadow = txt;
-        shadow.setPosition(std::round(tx + 1.2f), std::round(ty + 1.2f));
-        shadow.setFillColor(sf::Color(12, 6, 3, 230));
+        shadow.setPosition(std::round(tx + 1.0f), std::round(ty + 1.0f));
+        shadow.setFillColor(sf::Color(0, 0, 0, 170));
         window.draw(shadow);
 
-        if (!isEnabled) {
-            txt.setFillColor(sf::Color(140, 130, 120));
-        } else if (highlighted) {
-            txt.setFillColor(sf::Color(255, 248, 175));
-        } else {
-            txt.setFillColor(sf::Color(255, 230, 140));
-        }
+        txt.setFillColor(TQ::buttonColors(TQ::ButtonKind::SECONDARY, highlighted, isEnabled).text);
         window.draw(txt);
     }
 }
@@ -369,17 +264,9 @@ void FantasyUI::drawRibbonTitle(sf::RenderWindow& window,
     float left = centerX - width / 2.0f;
     sf::FloatRect dstRect(left, topY, width, height);
 
-    if (loaded && texFantasy.getSize().x > 0 && rcRibbonHeader.width > 0) {
-        draw9Slice(window, texFantasy, rcRibbonHeader, 30, 10, 30, 10, dstRect, tint);
-    } else {
-        sf::RectangleShape ribbon(sf::Vector2f(width, height));
-        ribbon.setPosition(left, topY);
-        ribbon.setFillColor(sf::Color(42, 28, 18, 240));
-        ribbon.setOutlineThickness(1.5f);
-        ribbon.setOutlineColor(tint);
-        window.draw(ribbon);
-        ve4GocLuaChon(window, sf::Vector2f(left, topY), sf::Vector2f(width, height), 1.0f, 1.4f);
-    }
+    (void)tint;
+    TQ::fillRect(window, left + 2.0f, topY + 3.0f, width, height, TQ::SHADOW);
+    TQ::bannerStrip(window, dstRect, TQ::CINNABAR, true);
 
     if (!title.empty()) {
         sf::Text txt;
@@ -393,8 +280,8 @@ void FantasyUI::drawRibbonTitle(sf::RenderWindow& window,
         txt.setPosition(std::round(centerX), std::round(topY + height / 2.0f - 1.0f));
 
         sf::Text shadow = txt;
-        shadow.setPosition(std::round(centerX + 1.2f), std::round(topY + height / 2.0f + 0.5f));
-        shadow.setFillColor(sf::Color(12, 6, 3, 230));
+        shadow.setPosition(std::round(centerX + 1.0f), std::round(topY + height / 2.0f));
+        shadow.setFillColor(sf::Color(0, 0, 0, 170));
         window.draw(shadow);
 
         txt.setFillColor(textColor);
