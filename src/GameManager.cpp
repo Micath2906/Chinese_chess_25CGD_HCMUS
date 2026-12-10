@@ -1447,10 +1447,10 @@ void GameManager::batDauPvai() {
         tenNguoiChoiDo = n;
         nhanVatDo = aiPlayerCharIndex;
         tenNguoiChoiDen = aiName;
-        nhanVatDen = 0;
+        nhanVatDen = layNhanVatAI();
     } else {
         tenNguoiChoiDo = aiName;
-        nhanVatDo = 0;
+        nhanVatDo = layNhanVatAI();
         tenNguoiChoiDen = n;
         nhanVatDen = aiPlayerCharIndex;
     }
@@ -1928,17 +1928,19 @@ void GameManager::xuLyClickChuot(const sf::Vector2i& viTri) {
     }
     else if (trangThai == TrangThai::RANDOM_LUOT) {
         if (!isRandomRolling) {
-            float dx = static_cast<float>(viTri.x) - 600.0f;
-            float dy = static_cast<float>(viTri.y) - 320.0f;
-            bool clickCoin = (dx * dx + dy * dy <= 70.0f * 70.0f);
+            // The lot tube in the centre is clickable too
+            sf::FloatRect tubeHit(530.0f, 200.0f, 140.0f, 290.0f);
+            bool clickTube = tubeHit.contains(static_cast<float>(viTri.x), static_cast<float>(viTri.y));
 
             if (!rollFinished) {
-                if (clickCoin || (btnRoll && btnRoll->contains(viTri))) {
+                if (clickTube || (btnRoll && btnRoll->contains(viTri))) {
                     batDauRandomRoll();
                 }
             } else {
-                if (clickCoin || (btnStartFromRoll && btnStartFromRoll->contains(viTri))) {
-                    if (btnStartFromRoll) btnStartFromRoll->handleClick(viTri);
+                if (btnStartFromRoll && btnStartFromRoll->contains(viTri)) {
+                    btnStartFromRoll->handleClick(viTri);
+                } else if (clickTube || (btnReroll && btnReroll->contains(viTri))) {
+                    batDauRandomRoll();
                 }
             }
             if (btnBackFromRoll && btnBackFromRoll->contains(viTri)) {
@@ -5220,126 +5222,44 @@ void GameManager::khoiTaoPlaySetupButtons() {
     const float secY = 284.0f;
     const float colCycleY = secY + 54.0f; // 338.0f
 
-    // Generous label clearance: 104px offset ensures full visibility of "VAI TRÒ:" with zero overlap
+    // 104px label column fits "NHÂN VẬT:" before the controls
     const float ctrlOffsetX = 104.0f;
     const float topInputW = 200.0f;
     const float topCycleValW = 144.0f; // 26 + 2 + 144 + 2 + 26 = 200px total cycle width
 
+    // Hero picker: "< Lưu Bị >" — replaces the old role row and the small avatar arrows
+    auto addHeroCycle = [&](float x, float y, int* idx) {
+        addCycle(x, y, topCycleValW, Loc::getCharName(*idx),
+            [this, idx]() {
+                soundManager.play(SoundType::CLICK);
+                *idx = (*idx + Loc::getCharCount() - 1) % Loc::getCharCount();
+                khoiTaoPlaySetupButtons();
+            },
+            [this, idx]() {
+                soundManager.play(SoundType::CLICK);
+                *idx = (*idx + 1) % Loc::getCharCount();
+                khoiTaoPlaySetupButtons();
+            });
+    };
+
     if (playSetupMode == 1) {
-        // --- 1. Two-Player PvP Setup ---
-        // Player 1 Card (Left): input at (246, 141, 200, 34)
+        // --- 1. Two-Player PvP Setup --- (sides are decided in the draw-lots scene)
         inputP1Name->setPosition(card1X + ctrlOffsetX, cardY + 48.0f);
         inputP1Name->setSize(topInputW, 34.0f);
         inputP1Name->setParchmentStyle(true);
+        addHeroCycle(card1X + ctrlOffsetX, cardY + 98.0f, &p1CharIndex);
 
-        std::string p1Role = (pvpFirstPlayer == 1) ? (tiengViet ? "Bên Đỏ" : "Red Side") : (tiengViet ? "Bên Đen" : "Black Side");
-        addCycle(card1X + ctrlOffsetX, cardY + 98.0f, topCycleValW, p1Role,
-            [this]() {
-                soundManager.play(SoundType::CLICK);
-                pvpFirstPlayer = (pvpFirstPlayer == 1) ? 2 : 1;
-                khoiTaoPlaySetupButtons();
-            },
-            [this]() {
-                soundManager.play(SoundType::CLICK);
-                pvpFirstPlayer = (pvpFirstPlayer == 1) ? 2 : 1;
-                khoiTaoPlaySetupButtons();
-            });
-
-        // Player 1 Avatar cycle arrows below circular portrait (centered at 514, 177)
-        auto bP1AvaPrev = std::make_unique<Button>(474.0f, cardY + 138.0f, 36.0f, 26.0f, "<", fBold, [this]() {
-            soundManager.play(SoundType::CLICK);
-            p1CharIndex = (p1CharIndex + Loc::getCharCount() - 1) % Loc::getCharCount();
-            khoiTaoPlaySetupButtons();
-        });
-        bP1AvaPrev->setCharacterSize(14);
-        bP1AvaPrev->setColors(sf::Color(242, 232, 206), sf::Color(255, 224, 128), sf::Color(255, 250, 220));
-        playSetupButtons.push_back(std::move(bP1AvaPrev));
-
-        auto bP1AvaNext = std::make_unique<Button>(518.0f, cardY + 138.0f, 36.0f, 26.0f, ">", fBold, [this]() {
-            soundManager.play(SoundType::CLICK);
-            p1CharIndex = (p1CharIndex + 1) % Loc::getCharCount();
-            khoiTaoPlaySetupButtons();
-        });
-        bP1AvaNext->setCharacterSize(14);
-        bP1AvaNext->setColors(sf::Color(242, 232, 206), sf::Color(255, 224, 128), sf::Color(255, 250, 220));
-        playSetupButtons.push_back(std::move(bP1AvaNext));
-
-        // Player 2 Card (Right): input at (718, 141, 200, 34)
         inputP2Name->setPosition(card2X + ctrlOffsetX, cardY + 48.0f);
         inputP2Name->setSize(topInputW, 34.0f);
         inputP2Name->setParchmentStyle(true);
-
-        std::string p2Role = (pvpFirstPlayer == 1) ? (tiengViet ? "Bên Đen" : "Black Side") : (tiengViet ? "Bên Đỏ" : "Red Side");
-        addCycle(card2X + ctrlOffsetX, cardY + 98.0f, topCycleValW, p2Role,
-            [this]() {
-                soundManager.play(SoundType::CLICK);
-                pvpFirstPlayer = (pvpFirstPlayer == 1) ? 2 : 1;
-                khoiTaoPlaySetupButtons();
-            },
-            [this]() {
-                soundManager.play(SoundType::CLICK);
-                pvpFirstPlayer = (pvpFirstPlayer == 1) ? 2 : 1;
-                khoiTaoPlaySetupButtons();
-            });
-
-        auto bP2AvaPrev = std::make_unique<Button>(946.0f, cardY + 138.0f, 36.0f, 26.0f, "<", fBold, [this]() {
-            soundManager.play(SoundType::CLICK);
-            p2CharIndex = (p2CharIndex + Loc::getCharCount() - 1) % Loc::getCharCount();
-            khoiTaoPlaySetupButtons();
-        });
-        bP2AvaPrev->setCharacterSize(14);
-        bP2AvaPrev->setColors(sf::Color(242, 232, 206), sf::Color(255, 224, 128), sf::Color(255, 250, 220));
-        playSetupButtons.push_back(std::move(bP2AvaPrev));
-
-        auto bP2AvaNext = std::make_unique<Button>(990.0f, cardY + 138.0f, 36.0f, 26.0f, ">", fBold, [this]() {
-            soundManager.play(SoundType::CLICK);
-            p2CharIndex = (p2CharIndex + 1) % Loc::getCharCount();
-            khoiTaoPlaySetupButtons();
-        });
-        bP2AvaNext->setCharacterSize(14);
-        bP2AvaNext->setColors(sf::Color(242, 232, 206), sf::Color(255, 224, 128), sf::Color(255, 250, 220));
-        playSetupButtons.push_back(std::move(bP2AvaNext));
+        addHeroCycle(card2X + ctrlOffsetX, cardY + 98.0f, &p2CharIndex);
 
     } else {
         // --- 2. Player vs AI Setup ---
         inputAiPlayerName->setPosition(card1X + ctrlOffsetX, cardY + 48.0f);
         inputAiPlayerName->setSize(topInputW, 34.0f);
         inputAiPlayerName->setParchmentStyle(true);
-
-        auto getSideLabel = [this, tiengViet]() -> std::string {
-            if (aiFirstChoice == 0) return tiengViet ? "Bên Đỏ (Tiên)" : "Red (1st)";
-            if (aiFirstChoice == 1) return tiengViet ? "Bên Đen (Hậu)" : "Black (2nd)";
-            return tiengViet ? "Ngẫu Nhiên" : "Random";
-        };
-        addCycle(card1X + ctrlOffsetX, cardY + 98.0f, topCycleValW, getSideLabel(),
-            [this]() {
-                soundManager.play(SoundType::CLICK);
-                aiFirstChoice = (aiFirstChoice + 2) % 3;
-                khoiTaoPlaySetupButtons();
-            },
-            [this]() {
-                soundManager.play(SoundType::CLICK);
-                aiFirstChoice = (aiFirstChoice + 1) % 3;
-                khoiTaoPlaySetupButtons();
-            });
-
-        auto bAiAvaPrev = std::make_unique<Button>(474.0f, cardY + 138.0f, 36.0f, 26.0f, "<", fBold, [this]() {
-            soundManager.play(SoundType::CLICK);
-            aiPlayerCharIndex = (aiPlayerCharIndex + Loc::getCharCount() - 1) % Loc::getCharCount();
-            khoiTaoPlaySetupButtons();
-        });
-        bAiAvaPrev->setCharacterSize(14);
-        bAiAvaPrev->setColors(sf::Color(242, 232, 206), sf::Color(255, 224, 128), sf::Color(255, 250, 220));
-        playSetupButtons.push_back(std::move(bAiAvaPrev));
-
-        auto bAiAvaNext = std::make_unique<Button>(518.0f, cardY + 138.0f, 36.0f, 26.0f, ">", fBold, [this]() {
-            soundManager.play(SoundType::CLICK);
-            aiPlayerCharIndex = (aiPlayerCharIndex + 1) % Loc::getCharCount();
-            khoiTaoPlaySetupButtons();
-        });
-        bAiAvaNext->setCharacterSize(14);
-        bAiAvaNext->setColors(sf::Color(242, 232, 206), sf::Color(255, 224, 128), sf::Color(255, 250, 220));
-        playSetupButtons.push_back(std::move(bAiAvaNext));
+        addHeroCycle(card1X + ctrlOffsetX, cardY + 98.0f, &aiPlayerCharIndex);
 
         // Right Card (AI Opponent):
         auto getDiffLabel = [this, tiengViet]() -> std::string {
@@ -5798,6 +5718,21 @@ void GameManager::vePlaySetup() {
         FantasyUI::get().drawPanel(window, rect, OrientalPanelStyle::EBONY_WOOD, tintCol);
     };
 
+    // Hero epithet on a flat ink strip along the bottom of a player card
+    auto drawHeroEpithet = [&](float cardX, float cardTop, const std::string& text) {
+        sf::FloatRect strip(cardX + 16.0f, cardTop + 140.0f, 444.0f - 32.0f, 24.0f);
+        TQ::insetSlot(window, strip);
+        sf::Text d;
+        d.setFont(fBold);
+        d.setCharacterSize(12);
+        d.setString(toUtf8(text));
+        d.setFillColor(TQ::MUTED);
+        sf::FloatRect db = d.getLocalBounds();
+        d.setOrigin(std::round(db.left + db.width / 2.0f), std::round(db.top + db.height / 2.0f));
+        d.setPosition(std::round(strip.left + strip.width / 2.0f), std::round(strip.top + strip.height / 2.0f));
+        window.draw(d);
+    };
+
     const float cardY = frameY + 18.0f;  // 93.0f
     const float cardH = 175.0f;
     const float cardW = 444.0f;
@@ -5844,7 +5779,7 @@ void GameManager::vePlaySetup() {
         // Role / Side
         sf::Text lRole1;
         lRole1.setFont(fBold);
-        lRole1.setString(toUtf8(tiengViet ? "VAI TRÒ:" : "ROLE:"));
+        lRole1.setString(toUtf8(tiengViet ? "NHÂN VẬT:" : "HERO:"));
         lRole1.setCharacterSize(13);
         lRole1.setStyle(sf::Text::Bold);
         lRole1.setFillColor(sf::Color(255, 235, 165));
@@ -5856,6 +5791,7 @@ void GameManager::vePlaySetup() {
         // P1 Avatar Portrait (Circular with red/gold rim)
         Mau p1Mau = (pvpFirstPlayer == 1) ? Mau::DO : Mau::DEN;
         veAvatarPortrait(sf::Vector2f(514.0f, cardY + 84.0f), 32.0f, p1CharIndex, p1Mau, false);
+        drawHeroEpithet(card1X, cardY, Loc::getCharDesc(p1CharIndex));
 
         // Right Card: Player 2 (Black Side) [614, 93, 444, 175]
         drawSubCard(sf::FloatRect(card2X, cardY, cardW, cardH), sf::Color(215, 230, 255));
@@ -5893,7 +5829,7 @@ void GameManager::vePlaySetup() {
 
         sf::Text lRole2;
         lRole2.setFont(fBold);
-        lRole2.setString(toUtf8(tiengViet ? "VAI TRÒ:" : "ROLE:"));
+        lRole2.setString(toUtf8(tiengViet ? "NHÂN VẬT:" : "HERO:"));
         lRole2.setCharacterSize(13);
         lRole2.setStyle(sf::Text::Bold);
         lRole2.setFillColor(sf::Color(255, 235, 165));
@@ -5904,6 +5840,7 @@ void GameManager::vePlaySetup() {
 
         Mau p2Mau = (pvpFirstPlayer == 1) ? Mau::DEN : Mau::DO;
         veAvatarPortrait(sf::Vector2f(986.0f, cardY + 84.0f), 32.0f, p2CharIndex, p2Mau, false);
+        drawHeroEpithet(card2X, cardY, Loc::getCharDesc(p2CharIndex));
 
     } else {
         // --- 2. Player vs AI Setup ---
@@ -5943,7 +5880,7 @@ void GameManager::vePlaySetup() {
 
         sf::Text lRole1;
         lRole1.setFont(fBold);
-        lRole1.setString(toUtf8(tiengViet ? "VAI TRÒ:" : "ROLE:"));
+        lRole1.setString(toUtf8(tiengViet ? "NHÂN VẬT:" : "HERO:"));
         lRole1.setCharacterSize(13);
         lRole1.setStyle(sf::Text::Bold);
         lRole1.setFillColor(sf::Color(255, 235, 165));
@@ -5954,6 +5891,7 @@ void GameManager::vePlaySetup() {
 
         Mau humanMau = (aiFirstChoice == 1) ? Mau::DEN : Mau::DO;
         veAvatarPortrait(sf::Vector2f(514.0f, cardY + 84.0f), 32.0f, aiPlayerCharIndex, humanMau, false);
+        drawHeroEpithet(card1X, cardY, Loc::getCharDesc(aiPlayerCharIndex));
 
         // Right Card: AI Opponent [614, 93, 444, 175]
         drawSubCard(sf::FloatRect(card2X, cardY, cardW, cardH), sf::Color(215, 230, 255));
@@ -5989,7 +5927,7 @@ void GameManager::vePlaySetup() {
 
         sf::Text lFirst;
         lFirst.setFont(fBold);
-        lFirst.setString(toUtf8(tiengViet ? "VAI TRÒ:" : "SIDE:"));
+        lFirst.setString(toUtf8(tiengViet ? "CẦM QUÂN:" : "SIDE:"));
         lFirst.setCharacterSize(13);
         lFirst.setStyle(sf::Text::Bold);
         lFirst.setFillColor(sf::Color(255, 235, 165));
@@ -5999,7 +5937,8 @@ void GameManager::vePlaySetup() {
         window.draw(lFirst);
 
         Mau aiMau = (aiFirstChoice == 1) ? Mau::DO : Mau::DEN;
-        veAvatarPortrait(sf::Vector2f(986.0f, cardY + 84.0f), 32.0f, 0, aiMau, false);
+        veAvatarPortrait(sf::Vector2f(986.0f, cardY + 84.0f), 32.0f, layNhanVatAI(), aiMau, false);
+        drawHeroEpithet(card2X, cardY, Loc::getCharName(layNhanVatAI()) + " — " + Loc::getCharDesc(layNhanVatAI()));
     }
 
     // --- 3. Match Options Panel: "TÙY CHỌN TRẬN ĐẤU" (916x300 at 142, 284) ---
@@ -7177,25 +7116,24 @@ void GameManager::khoiTaoRandomLuotScene() {
     isRandomRolling = false;
     rollFinished = false;
     rollTimer = 0.0f;
-    rollAngle = 0.0f;
+    rollAngle = 0.0f;   // after the draw: 0..1 progress of the lot rising out of the tube
     rollWinner = 0;
 
     auto& assets = getMenuAssets();
     sf::Font& fBold = assets.fontBoldLoaded ? assets.fontBold : fontBold;
 
     btnRoll = std::make_unique<Button>(
-        460.0f, 650.0f, 280.0f, 52.0f,
+        460.0f, 640.0f, 280.0f, 52.0f,
         Loc::get(LocKey::RANDOM_BTN_ROLL), fBold,
         [this]() {
             batDauRandomRoll();
         }
     );
     btnRoll->setCharacterSize(18);
-    btnRoll->setColors(sf::Color(190, 45, 45), sf::Color(225, 65, 65), sf::Color(140, 30, 30));
     btnRoll->setKind(TQ::ButtonKind::PRIMARY);
 
     btnStartFromRoll = std::make_unique<Button>(
-        460.0f, 650.0f, 280.0f, 52.0f,
+        620.0f, 640.0f, 250.0f, 52.0f,
         Loc::get(LocKey::RANDOM_BTN_START), fBold,
         [this]() {
             soundManager.play(SoundType::CLICK);
@@ -7209,10 +7147,17 @@ void GameManager::khoiTaoRandomLuotScene() {
         }
     );
     btnStartFromRoll->setCharacterSize(18);
-    btnStartFromRoll->setColors(sf::Color(40, 130, 60), sf::Color(55, 170, 80), sf::Color(30, 95, 45));
     btnStartFromRoll->setKind(TQ::ButtonKind::PRIMARY);
 
-    btnReroll.reset();
+    btnReroll = std::make_unique<Button>(
+        330.0f, 640.0f, 250.0f, 52.0f,
+        Loc::get(LocKey::RANDOM_BTN_REROLL), fBold,
+        [this]() {
+            batDauRandomRoll();
+        }
+    );
+    btnReroll->setCharacterSize(18);
+    btnReroll->setKind(TQ::ButtonKind::SECONDARY);
 
     btnBackFromRoll = std::make_unique<Button>(
         40.0f, 35.0f, 150.0f, 42.0f,
@@ -7230,7 +7175,7 @@ void GameManager::batDauRandomRoll() {
     soundManager.play(SoundType::CLICK);
     isRandomRolling = true;
     rollFinished = false;
-    rollTimer = 1.2f;
+    rollTimer = 1.6f;
     rollAngle = 0.0f;
     rollWinner = (turnRandomizer.flip() == TurnResult::PLAYER1_RED) ? 0 : 1;
 }
@@ -7238,7 +7183,6 @@ void GameManager::batDauRandomRoll() {
 void GameManager::capNhatRandomRoll(float dt) {
     if (isRandomRolling) {
         rollTimer -= dt;
-        rollAngle += 960.0f * dt;
         if (rollTimer <= 0.0f) {
             rollTimer = 0.0f;
             rollAngle = 0.0f;
@@ -7246,432 +7190,217 @@ void GameManager::capNhatRandomRoll(float dt) {
             rollFinished = true;
             soundManager.play(SoundType::CAPTURE);
         }
+    } else if (rollFinished && rollAngle < 1.0f) {
+        rollAngle = std::min(1.0f, rollAngle + dt * 3.0f);
     }
 }
 
+// ---------------------------------------------------------------------------
+// Draw-lots scene ("Bốc Thăm Lượt Đi"), Tam Quốc style, flat colours only.
+// Two generals' cards face each other; in the middle a bamboo tube of command
+// lots is shaken and one lot rises out bearing 先 (first). Whoever draws it
+// commands Red and moves first; the other commands Black.
+// ---------------------------------------------------------------------------
 void GameManager::veRandomLuot() {
-    // Darker backdrop: the centre texts sit straight on the bright landscape
-    FantasyUI::get().drawFullDimOverlay(window, sf::Color(10, 8, 12, 150));
+    FantasyUI::get().drawFullDimOverlay(window, sf::Color(10, 8, 12, 165));
 
     auto& assets = getMenuAssets();
     bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
     sf::Font& fBold = assets.fontBoldLoaded ? assets.fontBold : fontBold;
+    const bool hasHan = !fontHan.getInfo().family.empty();
+    const float t = bannerPulseClock.getElapsedTime().asSeconds();
 
-    // 1. Bảng hiệu treo + tiêu đề (cùng kiểu các màn khác)
+    const sf::Color BAMBOO(158, 122, 62);
+    const sf::Color BAMBOO_DARK(108, 80, 38);
+    const sf::Color BAMBOO_LIGHT(186, 150, 86);
+
+    auto drawText = [&](const sf::String& str, const sf::Font& font, unsigned size, sf::Color col,
+                        float x, float y, bool shadow = true, float maxW = 0.0f) {
+        sf::Text tx;
+        tx.setFont(font);
+        tx.setCharacterSize(size);
+        tx.setString(str);
+        if (maxW > 0.0f) {
+            while (tx.getLocalBounds().width > maxW && size > 10) {
+                --size;
+                tx.setCharacterSize(size);
+            }
+        }
+        sf::FloatRect b = tx.getLocalBounds();
+        tx.setOrigin(std::round(b.left + b.width / 2.0f), std::round(b.top + b.height / 2.0f));
+        if (shadow) {
+            sf::Text sh = tx;
+            sh.setFillColor(TQ::SHADOW);
+            sh.setPosition(std::round(x) + 2.0f, std::round(y) + 2.0f);
+            window.draw(sh);
+        }
+        tx.setFillColor(col);
+        tx.setPosition(std::round(x), std::round(y));
+        window.draw(tx);
+    };
+    // Han glyph with a Vietnamese fallback if the Nom font failed to load
+    auto drawGlyph = [&](const wchar_t* glyph, const std::string& fallback, unsigned size,
+                         sf::Color col, float x, float y) {
+        if (hasHan) drawText(sf::String(glyph), fontHan, size, col, x, y, false);
+        else drawText(toUtf8(fallback), fBold, size / 2, col, x, y, false);
+    };
+
+    // 1. Title plaque
     TQ::hangingPlaque(window, sf::FloatRect(390.0f, 12.0f, 420.0f, 66.0f));
-    sf::Text title;
-    title.setFont(fBold);
-    title.setCharacterSize(28);
-    title.setStyle(sf::Text::Bold);
-    title.setString(toUtf8(Loc::get(LocKey::RANDOM_TITLE)));
-    title.setFillColor(TQ::GOLD);
-    sf::FloatRect tb = title.getLocalBounds();
-    title.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
+    drawText(toUtf8(Loc::get(LocKey::RANDOM_TITLE)), fBold, 28, TQ::GOLD, 600.0f, 45.0f);
+    drawText(toUtf8(Loc::get(LocKey::RANDOM_SUBTITLE)), fBold, 15, TQ::IVORY, 600.0f, 101.0f, true, 1000.0f);
 
-    sf::Text titleShadow = title;
-    titleShadow.setFillColor(sf::Color(0, 0, 0, 180));
-    titleShadow.setPosition(602.0f, 47.0f);
-    window.draw(titleShadow);
-
-    title.setPosition(600.0f, 45.0f);
-    window.draw(title);
-
-    sf::Text subtitle;
-    subtitle.setFont(fBold);
-    subtitle.setCharacterSize(15);
-    subtitle.setStyle(sf::Text::Bold);
-    subtitle.setString(toUtf8(Loc::get(LocKey::RANDOM_SUBTITLE)));
-    subtitle.setFillColor(TQ::IVORY);
-    tb = subtitle.getLocalBounds();
-    subtitle.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-
-    sf::Text subtitleShadow = subtitle;
-    subtitleShadow.setFillColor(sf::Color(0, 0, 0, 160));
-    subtitleShadow.setPosition(601.0f, 102.0f);
-    window.draw(subtitleShadow);
-
-    subtitle.setPosition(600.0f, 101.0f);
-    window.draw(subtitle);
-
-    // Determine Names and Avatars
+    // Names and heroes
     std::string p1Name, p2Name;
     int p1Char = 0, p2Char = 1;
-
     if (cheDoChoi == CheDoChoi::HAI_NGUOI) {
         p1Name = inputP1Name->getValue();
-        if (p1Name.empty()) p1Name = (Loc::getLanguage() == Language::TIENG_VIET ? "Người chơi 1" : "Player 1");
+        if (p1Name.empty()) p1Name = vi ? "Người chơi 1" : "Player 1";
         p1Char = p1CharIndex;
-
         p2Name = inputP2Name->getValue();
-        if (p2Name.empty()) p2Name = (Loc::getLanguage() == Language::TIENG_VIET ? "Người chơi 2" : "Player 2");
+        if (p2Name.empty()) p2Name = vi ? "Người chơi 2" : "Player 2";
         p2Char = p2CharIndex;
     } else {
         p1Name = inputAiPlayerName->getValue();
-        if (p1Name.empty()) p1Name = (Loc::getLanguage() == Language::TIENG_VIET ? "Người chơi" : "Player");
+        if (p1Name.empty()) p1Name = vi ? "Người chơi" : "Player";
         p1Char = aiPlayerCharIndex;
-
-        p2Name = "AI (" + Loc::get((aiDifficulty == DoKho::DE) ? LocKey::DIFF_EASY : ((aiDifficulty == DoKho::TRUNG_BINH) ? LocKey::DIFF_MED : LocKey::DIFF_HARD)) + ")";
-        p2Char = 0;
+        p2Name = "AI (" + Loc::get((aiDifficulty == DoKho::DE) ? LocKey::DIFF_EASY
+                 : ((aiDifficulty == DoKho::TRUNG_BINH) ? LocKey::DIFF_MED : LocKey::DIFF_HARD)) + ")";
+        p2Char = layNhanVatAI();
     }
 
-    // 2. Left Player Card (Framed with Oriental Ebony Panel)
-    // Cards end 30px under the status box (460..508) instead of leaving a 100px gap
-    sf::FloatRect cardRect1(80.0f, 130.0f, 360.0f, 410.0f);
-    bool p1IsRed = rollFinished && (rollWinner == 0);
-    sf::Color tint1 = p1IsRed ? sf::Color(255, 215, 215) : sf::Color(215, 235, 255);
-    FantasyUI::get().drawPanel(window, cardRect1, OrientalPanelStyle::EBONY_WOOD, tint1);
+    // Which seal flashes while the tube is being shaken
+    const bool flashRed = (static_cast<int>(t * 8.0f) % 2) == 0;
 
-    sf::RectangleShape h1(sf::Vector2f(340.0f, 38.0f));
-    h1.setPosition(90.0f, 140.0f);
-    h1.setFillColor(p1IsRed ? sf::Color(85, 25, 25, 220) : sf::Color(32, 45, 68, 220));
-    h1.setOutlineThickness(1.5f);
-    h1.setOutlineColor(p1IsRed ? sf::Color(230, 80, 80) : sf::Color(80, 130, 200));
-    window.draw(h1);
+    // 2. General cards
+    auto drawGeneralCard = [&](sf::FloatRect r, bool isLeft, const std::string& label,
+                               const std::string& playerName, int charIdx, bool isRed) {
+        const float cx = r.left + r.width / 2.0f;
+        const bool known = rollFinished;
+        const bool winner = known && isRed;
 
-    sf::Text t1;
-    t1.setFont(fBold);
-    t1.setCharacterSize(16);
-    t1.setStyle(sf::Text::Bold);
-    t1.setString(toUtf8((cheDoChoi == CheDoChoi::HAI_NGUOI) ? Loc::get(LocKey::P1_LABEL) : Loc::get(LocKey::PLAYER_LABEL)));
-    t1.setFillColor(p1IsRed ? sf::Color(255, 210, 210) : sf::Color(190, 225, 255));
-    tb = t1.getLocalBounds();
-    t1.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
+        if (winner) {
+            // flat gold frame around the general who moves first
+            TQ::strokeRect(window, r.left - 6.0f, r.top - 6.0f, r.width + 12.0f, r.height + 12.0f, 3.0f, TQ::GOLD);
+        }
+        TQ::lacquerPanel(window, r, TQ::INK);
 
-    sf::Text t1Shadow = t1;
-    t1Shadow.setFillColor(sf::Color(0, 0, 0, 180));
-    t1Shadow.setPosition(261.0f, 160.0f);
-    window.draw(t1Shadow);
+        // banner strip: neutral before the draw, side colour after
+        sf::FloatRect strip(r.left + 16.0f, r.top + 18.0f, r.width - 32.0f, 34.0f);
+        sf::Color stripCol = !known ? TQ::INK_RAISED : (isRed ? TQ::CINNABAR : TQ::INDIGO);
+        TQ::bannerStrip(window, strip, stripCol, true);
+        std::string stripText = !known ? label
+            : (isRed ? (vi ? "QUÂN ĐỎ · ĐI TRƯỚC" : "RED · MOVES FIRST")
+                     : (vi ? "QUÂN ĐEN · ĐI SAU" : "BLACK · MOVES SECOND"));
+        drawText(toUtf8(stripText), fBold, 15, TQ::IVORY, cx, strip.top + strip.height / 2.0f, false, strip.width - 20.0f);
 
-    t1.setPosition(260.0f, 159.0f);
-    window.draw(t1);
+        // portrait
+        Mau m = known ? (isRed ? Mau::DO : Mau::DEN) : (isLeft ? Mau::DO : Mau::DEN);
+        veAvatarPortrait(sf::Vector2f(cx, r.top + 130.0f), 60.0f, charIdx, m, winner);
 
-    // Left Avatar Portrait
-    sf::Vector2f ava1Pos(260.0f, 260.0f);
-    Mau m1 = rollFinished ? (p1IsRed ? Mau::DO : Mau::DEN) : Mau::DO;
-    veAvatarPortrait(ava1Pos, 54.0f, p1Char, m1, p1IsRed);
+        // hero name, divider, player name, epithet
+        drawText(toUtf8(Loc::getCharName(charIdx)), fBold, 26, TQ::GOLD, cx, r.top + 222.0f, true, r.width - 30.0f);
+        TQ::fillRect(window, cx - 70.0f, r.top + 246.0f, 56.0f, 1.0f, TQ::BRONZE_DIM);
+        TQ::fillRect(window, cx + 14.0f, r.top + 246.0f, 56.0f, 1.0f, TQ::BRONZE_DIM);
+        TQ::fillRect(window, cx - 3.0f, r.top + 243.0f, 6.0f, 6.0f, TQ::BRONZE);
+        drawText(toUtf8(playerName), fBold, 17, TQ::IVORY, cx, r.top + 268.0f, true, r.width - 30.0f);
+        drawText(toUtf8(Loc::getCharDesc(charIdx)), fBold, 13, TQ::MUTED, cx, r.top + 294.0f, false, r.width - 30.0f);
 
-    sf::Text np1;
-    np1.setFont(fBold);
-    np1.setCharacterSize(22);
-    np1.setStyle(sf::Text::Bold);
-    np1.setString(toUtf8(p1Name));
-    np1.setFillColor(p1IsRed ? sf::Color(255, 140, 140) : sf::Color(255, 235, 150));
-    tb = np1.getLocalBounds();
-    np1.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
+        // seal: 帥 (Red general) or 將 (Black general)
+        sf::Vector2f sc(cx, r.top + 350.0f);
+        const float half = 30.0f;
+        if (known || isRandomRolling) {
+            bool showRed = known ? isRed : (isLeft ? flashRed : !flashRed);
+            sf::FloatRect sr(sc.x - half, sc.y - half, half * 2.0f, half * 2.0f);
+            TQ::fillRect(window, sr.left + 2.0f, sr.top + 3.0f, sr.width, sr.height, TQ::SHADOW);
+            TQ::fillRect(window, sr.left, sr.top, sr.width, sr.height, showRed ? TQ::CINNABAR : TQ::INDIGO);
+            TQ::strokeRect(window, sr.left, sr.top, sr.width, sr.height, 2.0f, winner ? TQ::GOLD : TQ::BRONZE);
+            TQ::strokeRect(window, sr.left + 5.0f, sr.top + 5.0f, sr.width - 10.0f, sr.height - 10.0f, 1.0f,
+                           TQ::withAlpha(TQ::IVORY, 150));
+            drawGlyph(showRed ? L"帥" : L"將", showRed ? (vi ? "ĐỎ" : "RED") : (vi ? "ĐEN" : "BLK"),
+                      36, TQ::IVORY, sc.x, sc.y - 2.0f);
+        } else {
+            TQ::insetSlot(window, sf::FloatRect(sc.x - half, sc.y - half, half * 2.0f, half * 2.0f));
+            drawText("?", fBold, 26, TQ::BRONZE_DIM, sc.x, sc.y, false);
+        }
+    };
 
-    sf::Text np1Shadow = np1;
-    np1Shadow.setFillColor(sf::Color(0, 0, 0, 180));
-    np1Shadow.setPosition(261.0f, 350.0f);
-    window.draw(np1Shadow);
+    const std::string label1 = (cheDoChoi == CheDoChoi::HAI_NGUOI) ? Loc::get(LocKey::P1_LABEL) : Loc::get(LocKey::PLAYER_LABEL);
+    const std::string label2 = (cheDoChoi == CheDoChoi::HAI_NGUOI) ? Loc::get(LocKey::P2_LABEL) : std::string(vi ? "Máy (AI)" : "AI Engine");
+    drawGeneralCard(sf::FloatRect(90.0f, 140.0f, 320.0f, 400.0f), true, label1, p1Name, p1Char, rollFinished && rollWinner == 0);
+    drawGeneralCard(sf::FloatRect(790.0f, 140.0f, 320.0f, 400.0f), false, label2, p2Name, p2Char, rollFinished && rollWinner == 1);
 
-    np1.setPosition(260.0f, 349.0f);
-    window.draw(np1);
+    // 3. Bamboo lot tube (centre)
+    const float shake = isRandomRolling ? std::sin(t * 46.0f) * 6.0f : 0.0f;
+    const float tubeX = 562.0f + shake;
+    const float tubeTop = 340.0f;
+    const float tubeW = 76.0f;
+    const float tubeH = 158.0f;
 
-    sf::Text rp1;
-    rp1.setFont(fBold);
-    rp1.setCharacterSize(17);
-    rp1.setStyle(sf::Text::Bold);
-    rp1.setString(toUtf8(Loc::getCharName(p1Char)));
-    rp1.setFillColor(sf::Color(255, 222, 120));
-    tb = rp1.getLocalBounds();
-    rp1.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
+    // lots standing in the tube (drawn first, the tube covers their lower half)
+    for (int i = 0; i < 7; ++i) {
+        if (rollFinished && i == 3) continue; // this one has been drawn
+        float lx = tubeX + 8.0f + i * 9.0f;
+        float ly = tubeTop - 52.0f + static_cast<float>((i * 37) % 5) * 6.0f;
+        if (isRandomRolling) ly += std::sin(t * 31.0f + i * 1.7f) * 9.0f;
+        TQ::fillRect(window, lx, ly, 6.0f, 80.0f, TQ::SILK);
+        TQ::fillRect(window, lx, ly, 6.0f, 9.0f, (i % 2 == 0) ? TQ::CINNABAR : TQ::INDIGO);
+    }
 
-    sf::Text rp1Shadow = rp1;
-    rp1Shadow.setFillColor(sf::Color(0, 0, 0, 180));
-    rp1Shadow.setPosition(261.0f, 388.0f);
-    window.draw(rp1Shadow);
-
-    rp1.setPosition(260.0f, 387.0f);
-    window.draw(rp1);
-
-    // Left Result Status
-    sf::RectangleShape stBox1(sf::Vector2f(300.0f, 46.0f));
-    stBox1.setPosition(110.0f, 460.0f);
+    // the drawn lot rises out of the tube
     if (rollFinished) {
-        if (p1IsRed) {
-            stBox1.setFillColor(sf::Color(135, 25, 25));
-            stBox1.setOutlineThickness(2.0f);
-            stBox1.setOutlineColor(sf::Color(255, 215, 0));
-        } else {
-            stBox1.setFillColor(sf::Color(25, 45, 80));
-            stBox1.setOutlineThickness(1.5f);
-            stBox1.setOutlineColor(sf::Color(110, 175, 255));
-        }
-    } else {
-        stBox1.setFillColor(sf::Color(20, 25, 36));
-        stBox1.setOutlineThickness(1.0f);
-        stBox1.setOutlineColor(sf::Color(70, 85, 110));
+        float p = rollAngle;
+        float ease = 1.0f - (1.0f - p) * (1.0f - p);
+        sf::FloatRect lot(566.0f, 128.0f + (1.0f - ease) * 170.0f, 68.0f, 142.0f);
+        TQ::fillRect(window, lot.left + 3.0f, lot.top + 4.0f, lot.width, lot.height, TQ::SHADOW);
+        TQ::fillRect(window, lot.left, lot.top, lot.width, lot.height, TQ::SILK);
+        TQ::strokeRect(window, lot.left, lot.top, lot.width, lot.height, 2.0f, TQ::INK_TEXT);
+        TQ::fillRect(window, lot.left + 2.0f, lot.top + 2.0f, lot.width - 4.0f, 14.0f, TQ::CINNABAR);
+        TQ::strokeRect(window, lot.left + 6.0f, lot.top + 20.0f, lot.width - 12.0f, lot.height - 26.0f, 1.0f, TQ::SILK_LINE);
+        drawGlyph(L"先", vi ? "TIÊN" : "1ST", 44, TQ::CINNABAR, lot.left + lot.width / 2.0f, lot.top + 62.0f);
+        drawText(toUtf8(vi ? "TIÊN" : "FIRST"), fBold, 14, TQ::INK_TEXT, lot.left + lot.width / 2.0f, lot.top + 112.0f, false);
     }
-    window.draw(stBox1);
 
-    sf::Text stTxt1;
-    stTxt1.setFont(fBold);
-    stTxt1.setCharacterSize(16);
-    stTxt1.setStyle(sf::Text::Bold);
+    // rim, body, nodes, highlight stripe, base — all flat blocks
+    TQ::fillRect(window, tubeX + 3.0f, tubeTop + 4.0f, tubeW, tubeH, TQ::SHADOW);
+    TQ::fillRect(window, tubeX, tubeTop, tubeW, tubeH, BAMBOO);
+    TQ::fillRect(window, tubeX + 9.0f, tubeTop + 4.0f, 7.0f, tubeH - 8.0f, BAMBOO_LIGHT);
+    for (float ny : { 34.0f, 88.0f, 136.0f })
+        TQ::fillRect(window, tubeX, tubeTop + ny, tubeW, 4.0f, BAMBOO_DARK);
+    TQ::strokeRect(window, tubeX, tubeTop, tubeW, tubeH, 2.0f, TQ::INK_DEEP);
+    TQ::fillRect(window, tubeX - 6.0f, tubeTop - 8.0f, tubeW + 12.0f, 12.0f, BAMBOO_DARK);
+    TQ::strokeRect(window, tubeX - 6.0f, tubeTop - 8.0f, tubeW + 12.0f, 12.0f, 2.0f, TQ::INK_DEEP);
+    TQ::fillRect(window, 552.0f, tubeTop + tubeH - 2.0f, 96.0f, 10.0f, TQ::INK_DEEP);
+    TQ::strokeRect(window, 552.0f, tubeTop + tubeH - 2.0f, 96.0f, 10.0f, 1.0f, TQ::BRONZE);
+    // 令 (command) seal on the tube
+    {
+        sf::Vector2f sc(tubeX + tubeW / 2.0f, tubeTop + 62.0f);
+        TQ::fillRect(window, sc.x - 17.0f, sc.y - 17.0f, 34.0f, 34.0f, TQ::CINNABAR);
+        TQ::strokeRect(window, sc.x - 17.0f, sc.y - 17.0f, 34.0f, 34.0f, 1.0f, TQ::GOLD);
+        drawGlyph(L"令", vi ? "LỆNH" : "CMD", 24, TQ::IVORY, sc.x, sc.y - 2.0f);
+    }
+
+    // 4. Result scroll under the tube
+    sf::FloatRect scroll(425.0f, 538.0f, 350.0f, 44.0f);
+    TQ::silkPanel(window, scroll);
+    std::string msg;
     if (isRandomRolling) {
-        stTxt1.setString(toUtf8((Loc::getLanguage() == Language::TIENG_VIET) ? "Đang quay đồng xu..." : "Rolling turn..."));
-        stTxt1.setFillColor(sf::Color(255, 235, 150));
+        msg = vi ? "Đang xóc ống thăm..." : "Shaking the lot tube...";
     } else if (rollFinished) {
-        if (p1IsRed) {
-            stTxt1.setString(toUtf8((Loc::getLanguage() == Language::TIENG_VIET) ? "• Quân Đỏ (Đi trước) •" : "• Red Side (Moves first) •"));
-            stTxt1.setFillColor(sf::Color(255, 235, 110));
-        } else {
-            stTxt1.setString(toUtf8((Loc::getLanguage() == Language::TIENG_VIET) ? "Quân Đen (Đi sau)" : "Black Side (Moves second)"));
-            stTxt1.setFillColor(sf::Color(180, 225, 255));
-        }
+        const std::string& who = (rollWinner == 0) ? p1Name : p2Name;
+        msg = vi ? (who + " rút được thẻ Tiên!") : (who + " drew the First lot!");
     } else {
-        stTxt1.setString(toUtf8((Loc::getLanguage() == Language::TIENG_VIET) ? "(Sẵn sàng tung lượt)" : "(Ready to roll)"));
-        stTxt1.setFillColor(sf::Color(180, 195, 215));
+        msg = vi ? "Bấm vào ống thăm để rút" : "Click the tube to draw";
     }
-    tb = stTxt1.getLocalBounds();
-    stTxt1.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
+    drawText(toUtf8(msg), fBold, 16, TQ::INK_TEXT, scroll.left + scroll.width / 2.0f,
+             scroll.top + scroll.height / 2.0f, false, scroll.width - 24.0f);
 
-    sf::Text stTxt1Shadow = stTxt1;
-    stTxt1Shadow.setFillColor(sf::Color(0, 0, 0, 180));
-    stTxt1Shadow.setPosition(261.0f, 484.0f);
-    window.draw(stTxt1Shadow);
-
-    stTxt1.setPosition(260.0f, 483.0f);
-    window.draw(stTxt1);
-
-    // 3. Right Player Card (Framed with Oriental Ebony Panel)
-    sf::FloatRect cardRect2(760.0f, 130.0f, 360.0f, 410.0f);
-    bool p2IsRed = rollFinished && (rollWinner == 1);
-    sf::Color tint2 = p2IsRed ? sf::Color(255, 215, 215) : sf::Color(215, 235, 255);
-    FantasyUI::get().drawPanel(window, cardRect2, OrientalPanelStyle::EBONY_WOOD, tint2);
-
-    sf::RectangleShape h2(sf::Vector2f(340.0f, 38.0f));
-    h2.setPosition(770.0f, 140.0f);
-    h2.setFillColor(p2IsRed ? sf::Color(85, 25, 25, 220) : sf::Color(32, 45, 68, 220));
-    h2.setOutlineThickness(1.5f);
-    h2.setOutlineColor(p2IsRed ? sf::Color(230, 80, 80) : sf::Color(80, 130, 200));
-    window.draw(h2);
-
-    sf::Text t2;
-    t2.setFont(fBold);
-    t2.setCharacterSize(16);
-    t2.setStyle(sf::Text::Bold);
-    t2.setString(toUtf8((cheDoChoi == CheDoChoi::HAI_NGUOI) ? Loc::get(LocKey::P2_LABEL) : "AI Engine"));
-    t2.setFillColor(p2IsRed ? sf::Color(255, 210, 210) : sf::Color(190, 225, 255));
-    tb = t2.getLocalBounds();
-    t2.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-
-    sf::Text t2Shadow = t2;
-    t2Shadow.setFillColor(sf::Color(0, 0, 0, 180));
-    t2Shadow.setPosition(941.0f, 160.0f);
-    window.draw(t2Shadow);
-
-    t2.setPosition(940.0f, 159.0f);
-    window.draw(t2);
-
-    // Right Avatar Portrait
-    sf::Vector2f ava2Pos(940.0f, 260.0f);
-    Mau m2 = rollFinished ? (p2IsRed ? Mau::DO : Mau::DEN) : Mau::DEN;
-    veAvatarPortrait(ava2Pos, 54.0f, p2Char, m2, p2IsRed);
-
-    sf::Text np2;
-    np2.setFont(fBold);
-    np2.setCharacterSize(22);
-    np2.setStyle(sf::Text::Bold);
-    np2.setString(toUtf8(p2Name));
-    np2.setFillColor(p2IsRed ? sf::Color(255, 140, 140) : sf::Color(235, 245, 255));
-    tb = np2.getLocalBounds();
-    np2.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-
-    sf::Text np2Shadow = np2;
-    np2Shadow.setFillColor(sf::Color(0, 0, 0, 180));
-    np2Shadow.setPosition(941.0f, 350.0f);
-    window.draw(np2Shadow);
-
-    np2.setPosition(940.0f, 349.0f);
-    window.draw(np2);
-
-    sf::Text rp2;
-    rp2.setFont(fBold);
-    rp2.setCharacterSize(17);
-    rp2.setStyle(sf::Text::Bold);
-    rp2.setString(toUtf8(Loc::getCharName(p2Char)));
-    rp2.setFillColor(sf::Color(255, 222, 120));
-    tb = rp2.getLocalBounds();
-    rp2.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-
-    sf::Text rp2Shadow = rp2;
-    rp2Shadow.setFillColor(sf::Color(0, 0, 0, 180));
-    rp2Shadow.setPosition(941.0f, 388.0f);
-    window.draw(rp2Shadow);
-
-    rp2.setPosition(940.0f, 387.0f);
-    window.draw(rp2);
-
-    // Right Result Status
-    sf::RectangleShape stBox2(sf::Vector2f(300.0f, 46.0f));
-    stBox2.setPosition(790.0f, 460.0f);
-    if (rollFinished) {
-        if (p2IsRed) {
-            stBox2.setFillColor(sf::Color(135, 25, 25));
-            stBox2.setOutlineThickness(2.0f);
-            stBox2.setOutlineColor(sf::Color(255, 215, 0));
-        } else {
-            stBox2.setFillColor(sf::Color(25, 45, 80));
-            stBox2.setOutlineThickness(1.5f);
-            stBox2.setOutlineColor(sf::Color(110, 175, 255));
-        }
-    } else {
-        stBox2.setFillColor(sf::Color(20, 25, 36));
-        stBox2.setOutlineThickness(1.0f);
-        stBox2.setOutlineColor(sf::Color(70, 85, 110));
-    }
-    window.draw(stBox2);
-
-    sf::Text stTxt2;
-    stTxt2.setFont(fBold);
-    stTxt2.setCharacterSize(16);
-    stTxt2.setStyle(sf::Text::Bold);
-    if (isRandomRolling) {
-        stTxt2.setString(toUtf8((Loc::getLanguage() == Language::TIENG_VIET) ? "Đang quay đồng xu..." : "Rolling turn..."));
-        stTxt2.setFillColor(sf::Color(255, 235, 150));
-    } else if (rollFinished) {
-        if (p2IsRed) {
-            stTxt2.setString(toUtf8((Loc::getLanguage() == Language::TIENG_VIET) ? "• Quân Đỏ (Đi trước) •" : "• Red Side (Moves first) •"));
-            stTxt2.setFillColor(sf::Color(255, 235, 110));
-        } else {
-            stTxt2.setString(toUtf8((Loc::getLanguage() == Language::TIENG_VIET) ? "Quân Đen (Đi sau)" : "Black Side (Moves second)"));
-            stTxt2.setFillColor(sf::Color(180, 225, 255));
-        }
-    } else {
-        stTxt2.setString(toUtf8((Loc::getLanguage() == Language::TIENG_VIET) ? "(Sẵn sàng tung lượt)" : "(Ready to roll)"));
-        stTxt2.setFillColor(sf::Color(180, 195, 215));
-    }
-    tb = stTxt2.getLocalBounds();
-    stTxt2.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-
-    sf::Text stTxt2Shadow = stTxt2;
-    stTxt2Shadow.setFillColor(sf::Color(0, 0, 0, 180));
-    stTxt2Shadow.setPosition(941.0f, 484.0f);
-    window.draw(stTxt2Shadow);
-
-    stTxt2.setPosition(940.0f, 483.0f);
-    window.draw(stTxt2);
-
-    // 4. Center Coin / Dice Roll Zone
-    sf::Vector2f coinPos(600.0f, 320.0f);
-    float coinBaseR = 60.0f;
-    float cosVal = std::cos(rollAngle * 0.0174533f);
-    float coinScaleX = isRandomRolling ? std::max(0.08f, std::abs(cosVal)) : 1.0f;
-
-    bool showRedSide = isRandomRolling ? (cosVal >= 0.0f) : (rollWinner == 0);
-
-    // Decorative Coin Label Badge
-    sf::Text coinBadge;
-    coinBadge.setFont(fBold);
-    coinBadge.setCharacterSize(16);
-    coinBadge.setStyle(sf::Text::Bold);
-    coinBadge.setString(toUtf8(vi ? "Đồng xu lượt đi" : "Turn Coin"));
-    coinBadge.setFillColor(sf::Color(255, 230, 140));
-    tb = coinBadge.getLocalBounds();
-    coinBadge.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-
-    sf::Text badgeShadow = coinBadge;
-    badgeShadow.setFillColor(sf::Color(0, 0, 0, 180));
-    badgeShadow.setPosition(coinPos.x + 1.0f, coinPos.y - 82.0f + 1.0f);
-    window.draw(badgeShadow);
-
-    coinBadge.setPosition(coinPos.x, coinPos.y - 82.0f);
-    window.draw(coinBadge);
-
-    // Coin Drop Shadow
-    sf::CircleShape coinShadow(coinBaseR);
-    coinShadow.setOrigin(coinBaseR, coinBaseR);
-    coinShadow.setPosition(coinPos.x + 2.0f, coinPos.y + 4.0f);
-    coinShadow.setScale(coinScaleX, 1.0f);
-    coinShadow.setFillColor(sf::Color(0, 0, 0, 95));
-    window.draw(coinShadow);
-
-    // Main Coin Medallion
-    sf::CircleShape coin(coinBaseR);
-    coin.setOrigin(coinBaseR, coinBaseR);
-    coin.setPosition(coinPos);
-    coin.setScale(coinScaleX, 1.0f);
-    coin.setFillColor(showRedSide ? sf::Color(175, 30, 30) : sf::Color(30, 45, 68));
-    coin.setOutlineThickness(3.5f);
-    coin.setOutlineColor(sf::Color(255, 215, 0));
-    window.draw(coin);
-
-    sf::CircleShape coinInner(coinBaseR - 6.0f);
-    coinInner.setOrigin(coinBaseR - 6.0f, coinBaseR - 6.0f);
-    coinInner.setPosition(coinPos);
-    coinInner.setScale(coinScaleX, 1.0f);
-    coinInner.setFillColor(sf::Color::Transparent);
-    coinInner.setOutlineThickness(1.5f);
-    coinInner.setOutlineColor(sf::Color(255, 235, 120, 180));
-    window.draw(coinInner);
-
-    sf::Text coinTxt;
-    coinTxt.setFont(fBold);
-    coinTxt.setStyle(sf::Text::Bold);
-    if (vi) {
-        coinTxt.setCharacterSize(34);
-        coinTxt.setString(toUtf8(showRedSide ? "ĐỎ" : "ĐEN"));
-    } else {
-        coinTxt.setCharacterSize(showRedSide ? 28 : 24);
-        coinTxt.setString(showRedSide ? "RED" : "BLACK");
-    }
-    coinTxt.setScale(coinScaleX, 1.0f);
-    coinTxt.setFillColor(sf::Color(255, 240, 140));
-    tb = coinTxt.getLocalBounds();
-    coinTxt.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-
-    sf::Text coinTxtShadow = coinTxt;
-    coinTxtShadow.setFillColor(sf::Color(0, 0, 0, 180));
-    coinTxtShadow.setPosition(coinPos.x + 1.0f, coinPos.y - 2.0f + 1.0f);
-    window.draw(coinTxtShadow);
-
-    coinTxt.setPosition(coinPos.x, coinPos.y - 2.0f);
-    window.draw(coinTxt);
-
-    // Dynamic result subtitle below coin
-    sf::Text coinResultHint;
-    coinResultHint.setFont(fBold);
-    coinResultHint.setCharacterSize(16);
-    coinResultHint.setStyle(sf::Text::Bold);
-    if (isRandomRolling) {
-        coinResultHint.setString(toUtf8(vi ? "Đang tung đồng xu..." : "Rolling..."));
-        coinResultHint.setFillColor(sf::Color(255, 235, 150));
-    } else if (rollFinished) {
-        if (cheDoChoi == CheDoChoi::HAI_NGUOI) {
-            if (rollWinner == 0) {
-                coinResultHint.setString(toUtf8(vi ? "-> Người chơi 1 đi trước (Đỏ)" : "-> Player 1 moves first (Red)"));
-            } else {
-                coinResultHint.setString(toUtf8(vi ? "-> Người chơi 2 đi trước (Đỏ)" : "-> Player 2 moves first (Red)"));
-            }
-        } else {
-            if (rollWinner == 0) {
-                coinResultHint.setString(toUtf8(vi ? "-> Bạn đi trước (Đỏ)" : "-> You move first (Red)"));
-            } else {
-                coinResultHint.setString(toUtf8(vi ? "-> Máy đi trước (Đỏ)" : "-> AI moves first (Red)"));
-            }
-        }
-        coinResultHint.setFillColor(sf::Color(255, 235, 140));
-    } else {
-        coinResultHint.setString(toUtf8(vi ? "Bấm để tung lượt đi" : "Click to roll turn"));
-        coinResultHint.setFillColor(sf::Color(200, 215, 235));
-    }
-    tb = coinResultHint.getLocalBounds();
-    coinResultHint.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-
-    sf::Text hintShadow = coinResultHint;
-    hintShadow.setFillColor(sf::Color(0, 0, 0, 180));
-    hintShadow.setPosition(coinPos.x + 1.0f, coinPos.y + 82.0f + 1.0f);
-    window.draw(hintShadow);
-
-    coinResultHint.setPosition(coinPos.x, coinPos.y + 82.0f);
-    window.draw(coinResultHint);
-
-    // 5. Action Buttons
+    // 5. Buttons
     if (!isRandomRolling) {
         if (!rollFinished) {
             if (btnRoll) btnRoll->draw(window);
         } else {
+            if (btnReroll) btnReroll->draw(window);
             if (btnStartFromRoll) btnStartFromRoll->draw(window);
         }
     }

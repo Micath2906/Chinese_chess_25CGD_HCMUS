@@ -296,14 +296,14 @@ std::string Loc::get(LocKey key) {
         case LocKey::RANDOM_TITLE:
             return vi ? "Bốc Thăm Lượt Đi" : "Turn Order Randomizer";
         case LocKey::RANDOM_SUBTITLE:
-            return vi ? "Tung xúc xắc xác định ai cầm quân Đỏ (Đi trước) và Đen (Đi sau)" 
-                      : "Roll to randomly determine who plays Red (Moves first) and Black (Moves second)";
+            return vi ? "Rút thẻ quân lệnh: ai rút được thẻ Tiên sẽ cầm quân Đỏ và đi trước"
+                      : "Draw a command lot: whoever draws First commands Red and moves first";
         case LocKey::RANDOM_BTN_ROLL:
-            return vi ? "Tung đồng xu ngẫu nhiên" : "Roll Random Turn";
+            return vi ? "Rút thăm quân lệnh" : "Draw Lots";
         case LocKey::RANDOM_BTN_START:
             return vi ? "Vào trận đấu" : "Start Match";
         case LocKey::RANDOM_BTN_REROLL:
-            return vi ? "Tung lại" : "Roll Again";
+            return vi ? "Rút lại" : "Draw Again";
         case LocKey::CHECKMATE_ALERT:
             return vi ? "Chiếu bí!" : "Checkmate!";
         case LocKey::DRAW_ALERT:
@@ -322,11 +322,12 @@ std::string Loc::get(LocKey key) {
 std::string Loc::getCharName(int index) {
     bool vi = (currentLang == Language::TIENG_VIET);
     switch (index % 5) {
-        case 0: return vi ? "Tướng Quân" : "General";
-        case 1: return vi ? "Quân Sư" : "Strategist";
-        case 2: return vi ? "Kỳ Vương" : "Grandmaster";
-        case 3: return vi ? "Hiệp Khách" : "Knight";
-        case 4: return vi ? "Thư Sinh" : "Scholar";
+        // Nhân vật Tam Quốc diễn nghĩa, khớp với 5 ảnh avatar (chinese_ava_0..4)
+        case 0: return vi ? "Quan Vũ" : "Guan Yu";
+        case 1: return vi ? "Gia Cát Lượng" : "Zhuge Liang";
+        case 2: return vi ? "Lưu Bị" : "Liu Bei";
+        case 3: return vi ? "Tư Mã Ý" : "Sima Yi";
+        case 4: return vi ? "Điêu Thuyền" : "Diaochan";
         default: return vi ? "Kỳ Thủ" : "Player";
     }
 }
@@ -334,11 +335,11 @@ std::string Loc::getCharName(int index) {
 std::string Loc::getCharDesc(int index) {
     bool vi = (currentLang == Language::TIENG_VIET);
     switch (index % 5) {
-        case 0: return vi ? "Tiên phong dũng mãnh, phong cách công phá vũ bão" : "Brave vanguard, aggressive offensive style";
-        case 1: return vi ? "Mưu lược sâu xa, tính toán từng nước cờ chặt chẽ" : "Deep tactical thinker, meticulous positional planner";
-        case 2: return vi ? "Kỳ nghệ uyên thâm, công thủ toàn diện kỳ tài" : "Legendary master, perfectly balanced play";
-        case 3: return vi ? "Linh hoạt biến hóa, phản công bất ngờ xuất quỷ nhập thần" : "Agile and flexible, swift counter-attacks";
-        case 4: return vi ? "Phong thái ung dung, cẩn trọng phòng ngự vững như bàn thạch" : "Composed and wise, rock-solid defense";
+        case 0: return vi ? "Võ Thánh nghĩa khí, xung trận công phá" : "Loyal war saint, relentless offense";
+        case 1: return vi ? "Ngọa Long tiên sinh, mưu sâu kế hiểm" : "The Sleeping Dragon, deep tactics";
+        case 2: return vi ? "Nhân đức chiêu hiền, công thủ vẹn toàn" : "Benevolent lord, balanced play";
+        case 3: return vi ? "Nhẫn nại chờ thời, thủ chắc phản đòn" : "Patient schemer, solid counterplay";
+        case 4: return vi ? "Liên hoàn diệu kế, biến hóa khôn lường" : "Graceful plotter, unpredictable play";
         default: return "";
     }
 }

@@ -406,6 +406,8 @@ private:
     sf::Vector2f chuyenDoiToaDoBanCoThanhManHinh(int hang, int cot);
     std::string layKyHieuQuanTheoStyle(const std::string& tenGoc, Mau mau) const;
     void veAvatarPortrait(sf::Vector2f center, float radius, int charIndex, Mau mau, bool activeGlow = false);
+    // Nhân vật của máy: Tư Mã Ý, đổi sang Gia Cát Lượng nếu người chơi đã chọn Tư Mã Ý
+    int layNhanVatAI() const { return (aiPlayerCharIndex == 3) ? 1 : 3; }
     std::string xacDinhLyDoNuocDiSai(std::shared_ptr<QuanCo> quan, int hMoi, int cMoi);
 
     // Random Turn Scene
