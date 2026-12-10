@@ -244,21 +244,15 @@ const sf::Font& AssetManager::font(FontId id) {
 }
 
 const sf::Font& AssetManager::getFont(bool tiengViet, bool bold) {
+    if (tiengViet) {
+        return font(bold ? FontId::BE_VIETNAM_PRO_BOLD : FontId::BE_VIETNAM_PRO_REGULAR);
+    }
+
     if (bold) {
         if (m_sysBoldLoaded) {
             return m_sysBoldFont;
         }
-        if (!tiengViet) {
-            return font(FontId::PIXELOID_SANS_BOLD);
-        }
-        return font(FontId::NOM_NA_TONG);
-    }
-
-    if (tiengViet) {
-        if (m_sysRegularLoaded) {
-            return m_sysRegularFont;
-        }
-        return font(FontId::NOM_NA_TONG);
+        return font(FontId::PIXELOID_SANS_BOLD);
     }
 
     return font(FontId::PIXELOID_SANS);

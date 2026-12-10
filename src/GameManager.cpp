@@ -5379,9 +5379,13 @@ void GameManager::khoiTaoPlaySetupButtons() {
             });
     }
 
-    // --- 4 Column Cycles in "TÙY CHỌN TRẬN ĐẤU" ---
-    // Col 1: Match Timer (col1X = 158.0f)
-    addCycle(158.0f + 5.0f, colCycleY, 144.0f, getTimerLabel(),
+    // --- Match Options in "TÙY CHỌN TRẬN ĐẤU" ---
+    // Left side: Vertical stack for Match Timer & Rules (no hourglass/rules boxes)
+    const float leftOptX = 172.0f;
+    const float leftOptValW = 220.0f;
+
+    // Row 1: Match Timer
+    addCycle(leftOptX, 370.0f, leftOptValW, getTimerLabel(),
         [this]() {
             soundManager.play(SoundType::CLICK);
             if (thoiGianVanDau == 0.0f) thoiGianVanDau = 1800.0f;
@@ -5401,13 +5405,14 @@ void GameManager::khoiTaoPlaySetupButtons() {
             khoiTaoPlaySetupButtons();
         });
 
-    // Col 2: Rules (col2X = 382.0f)
-    addCycle(382.0f + 5.0f, colCycleY, 144.0f, tiengViet ? "Luật Cơ Bản" : "Standard Rules",
+    // Row 2: Rules
+    addCycle(leftOptX, 470.0f, leftOptValW, tiengViet ? "Luật Cơ Bản" : "Standard Rules",
         [this]() { soundManager.play(SoundType::CLICK); },
         [this]() { soundManager.play(SoundType::CLICK); });
 
-    // Col 3: Board Theme (col3X = 606.0f)
-    addCycle(606.0f + 5.0f, colCycleY, 144.0f, getBoardThemeLabel(),
+    // Right side: Board Theme & Piece Style preview columns
+    // Col 3: Board Theme (col3X = 486.0f)
+    addCycle(486.0f + 5.0f, colCycleY, 196.0f, getBoardThemeLabel(),
         [this]() {
             soundManager.play(SoundType::CLICK);
             boardTheme = static_cast<BoardTheme>((static_cast<int>(boardTheme) + 3) % 4);
@@ -5419,8 +5424,8 @@ void GameManager::khoiTaoPlaySetupButtons() {
             khoiTaoPlaySetupButtons();
         });
 
-    // Col 4: Piece Style (col4X = 830.0f)
-    addCycle(830.0f + 5.0f, colCycleY, 144.0f, getPieceStyleLabel(),
+    // Col 4: Piece Style (col4X = 768.0f)
+    addCycle(768.0f + 5.0f, colCycleY, 196.0f, getPieceStyleLabel(),
         [this]() {
             soundManager.play(SoundType::CLICK);
             pieceStyle = static_cast<PieceStyle>((static_cast<int>(pieceStyle) + 3) % 4);
@@ -6022,132 +6027,37 @@ void GameManager::vePlaySetup() {
     rTitle.setPosition(secX + 16.0f, secY + 12.0f);
     window.draw(rTitle);
 
-    // 4 Column Labels
-    const float colW = 210.0f;
-    const float col1X = 158.0f;
-    const float col2X = 382.0f;
-    const float col3X = 606.0f;
-    const float col4X = 830.0f;
+    // Left side: Vertical stack for Timer & Rules (no hourglass / rules boxes)
+    const float leftOptX = 172.0f;
+    // Right side: Board Theme & Piece Style preview columns
+    const float colW = 262.0f;
+    const float col3X = 486.0f;
+    const float col4X = 768.0f;
     const float colHeaderY = secY + 38.0f;
 
-    auto drawColHeader = [&](float cx, const std::string& title) {
+    auto drawHeaderAt = [&](float cx, float cy, const std::string& title) {
         sf::Text th;
         th.setFont(fBold);
         th.setCharacterSize(13);
         th.setStyle(sf::Text::Bold);
         th.setString(toUtf8(title));
         th.setFillColor(sf::Color(245, 230, 185));
-        th.setPosition(cx + 6.0f, colHeaderY);
+        th.setPosition(cx, cy);
         window.draw(th);
     };
 
-    drawColHeader(col1X, tiengViet ? "THỜI GIAN MỖI BÊN:" : "TIME PER SIDE:");
-    drawColHeader(col2X, tiengViet ? "LUẬT CHƠI:" : "MATCH RULES:");
-    drawColHeader(col3X, tiengViet ? "CHỦ ĐỀ BÀN CỜ:" : "BOARD THEME:");
-    drawColHeader(col4X, tiengViet ? "KIỂU QUÂN CỜ:" : "PIECE STYLE:");
+    drawHeaderAt(leftOptX + 2.0f, 344.0f, tiengViet ? "THỜI GIAN MỖI BÊN:" : "TIME PER SIDE:");
+    drawHeaderAt(leftOptX + 2.0f, 444.0f, tiengViet ? "LUẬT CHƠI:" : "MATCH RULES:");
+    drawHeaderAt(col3X + 6.0f, colHeaderY, tiengViet ? "CHỦ ĐỀ BÀN CỜ:" : "BOARD THEME:");
+    drawHeaderAt(col4X + 6.0f, colHeaderY, tiengViet ? "KIỂU QUÂN CỜ:" : "PIECE STYLE:");
 
     const float boxY = secY + 104.0f; // 388.0f
     const float boxH = 180.0f;
 
-    // --- Column 1 Display Box: Antique Hourglass ---
-    sf::RectangleShape b1(sf::Vector2f(colW, boxH));
-    b1.setPosition(col1X, boxY);
-    b1.setFillColor(sf::Color(20, 16, 12, 230));
-    b1.setOutlineThickness(1.2f);
-    b1.setOutlineColor(sf::Color(115, 85, 45, 160));
-    window.draw(b1);
-    ve4GocLuaChon(window, sf::Vector2f(col1X, boxY), sf::Vector2f(colW, boxH), 1.0f, 1.0f);
-
-    veDongHoCat(window, sf::Vector2f(col1X + colW / 2.0f, boxY + boxH * 0.44f), 108.0f);
-
-    sf::Text timeStatusLbl;
-    timeStatusLbl.setFont(fBold);
-    timeStatusLbl.setCharacterSize(12);
-    timeStatusLbl.setStyle(sf::Text::Bold);
-    std::string timeStr = (thoiGianVanDau == 0.0f)
-        ? (tiengViet ? "Không Giới Hạn" : "Unlimited Time")
-        : (tiengViet ? "Đếm ngược theo lượt" : "Turn countdown");
-    timeStatusLbl.setString(toUtf8(timeStr));
-    timeStatusLbl.setFillColor(sf::Color(245, 225, 160));
-    sf::FloatRect tsb = timeStatusLbl.getLocalBounds();
-    timeStatusLbl.setOrigin(std::round(tsb.left + tsb.width / 2.0f), std::round(tsb.top + tsb.height / 2.0f));
-    timeStatusLbl.setPosition(std::round(col1X + colW / 2.0f), std::round(boxY + boxH - 20.0f));
-    window.draw(timeStatusLbl);
-
-    // --- Column 2 Display Box: 3 Rule Checkboxes ---
-    sf::RectangleShape b2(sf::Vector2f(colW, boxH));
-    b2.setPosition(col2X, boxY);
-    b2.setFillColor(sf::Color(20, 16, 12, 230));
-    b2.setOutlineThickness(1.2f);
-    b2.setOutlineColor(sf::Color(115, 85, 45, 160));
-    window.draw(b2);
-    ve4GocLuaChon(window, sf::Vector2f(col2X, boxY), sf::Vector2f(colW, boxH), 1.0f, 1.0f);
-
-    auto drawCheckItem = [&](float py, const std::string& line1, const std::string& line2) {
-        auto& am = AssetManager::get();
-        const sf::Texture& cbTex = am.texture(TextureId::CHECKBOX_CHECKED);
-        if (cbTex.getSize().x > 0) {
-            sf::Sprite cbSp(cbTex);
-            float cs = 18.0f / static_cast<float>(cbTex.getSize().x);
-            cbSp.setScale(cs, cs);
-            cbSp.setPosition(col2X + 10.0f, py + 1.0f);
-            window.draw(cbSp);
-        } else {
-            // Fallback checkbox square
-            sf::RectangleShape cb(sf::Vector2f(14.0f, 14.0f));
-            cb.setPosition(col2X + 12.0f, py + 2.0f);
-            cb.setFillColor(sf::Color(18, 32, 22, 240));
-            cb.setOutlineThickness(1.2f);
-            cb.setOutlineColor(sf::Color(215, 175, 80));
-            window.draw(cb);
-
-            sf::Text chk;
-            chk.setFont(fBold);
-            chk.setCharacterSize(12);
-            chk.setStyle(sf::Text::Bold);
-            chk.setString(toUtf8("✓"));
-            chk.setFillColor(sf::Color(90, 220, 130));
-            sf::FloatRect cbBounds = chk.getLocalBounds();
-            chk.setOrigin(std::round(cbBounds.left + cbBounds.width / 2.0f), std::round(cbBounds.top + cbBounds.height / 2.0f));
-            chk.setPosition(col2X + 19.0f, py + 8.0f);
-            window.draw(chk);
-        }
-
-        sf::Text txt1;
-        txt1.setFont(fBold);
-        txt1.setCharacterSize(13);
-        txt1.setStyle(sf::Text::Bold);
-        txt1.setString(toUtf8(line1));
-        txt1.setFillColor(sf::Color(255, 240, 200));
-        txt1.setPosition(col2X + 34.0f, py - 2.0f);
-        window.draw(txt1);
-
-        if (!line2.empty()) {
-            sf::Text txt2;
-            txt2.setFont(fBold);
-            txt2.setCharacterSize(12);
-            txt2.setStyle(sf::Text::Bold);
-            txt2.setString(toUtf8(line2));
-            txt2.setFillColor(sf::Color(215, 195, 155));
-            txt2.setPosition(col2X + 34.0f, py + 16.0f);
-            window.draw(txt2);
-        }
-    };
-
-    drawCheckItem(boxY + 22.0f,
-                  tiengViet ? "Đi theo luật tiêu chuẩn" : "Standard move rules",
-                  tiengViet ? "(Mã nhật, Tượng điền...)" : "(Standard movements)");
-    drawCheckItem(boxY + 74.0f,
-                  tiengViet ? "Không cộng giờ suy nghĩ" : "No move increment",
-                  tiengViet ? "(Cố định mỗi lượt)" : "(Fixed clock per side)");
-    drawCheckItem(boxY + 126.0f,
-                  tiengViet ? "Hòa theo luật cơ bản" : "Standard draw rules",
-                  tiengViet ? "(Đồng thuận hoặc 60 nước)" : "(Agreed or 60 moves)");
-
-    // --- Column 3 Display Box: Board Theme Preview ---
+    // --- Board Theme Preview ---
     veBoardThemePreview(window, col3X, boxY, colW, boxH);
 
-    // --- Column 4 Display Box: Piece Style Preview ---
+    // --- Piece Style Preview ---
     vePieceStylePreview(window, col4X, boxY, colW, boxH);
 
     // 4. Interactive Action Buttons

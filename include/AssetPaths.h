@@ -91,6 +91,8 @@ enum class FontId {
     PIXELOID_SANS,
     PIXELOID_SANS_BOLD,
     VIAODA_LIBRE,
+    BE_VIETNAM_PRO_REGULAR,
+    BE_VIETNAM_PRO_BOLD,
     COUNT
 };
 
@@ -216,10 +218,12 @@ constexpr std::array<TextureAssetDef, static_cast<size_t>(TextureId::COUNT)> TEX
 }};
 
 constexpr std::array<FontAssetDef, static_cast<size_t>(FontId::COUNT)> FONTS = {{
-    { FontId::NOM_NA_TONG,        "fonts/NomNaTong-Regular.ttf" },
-    { FontId::PIXELOID_SANS,      "fonts/PixeloidSans.ttf" },
-    { FontId::PIXELOID_SANS_BOLD, "fonts/PixeloidSansBold.ttf" },
-    { FontId::VIAODA_LIBRE,       "fonts/ViaodaLibre-Regular.ttf" }
+    { FontId::NOM_NA_TONG,            "fonts/NomNaTong-Regular.ttf" },
+    { FontId::PIXELOID_SANS,          "fonts/PixeloidSans.ttf" },
+    { FontId::PIXELOID_SANS_BOLD,     "fonts/PixeloidSansBold.ttf" },
+    { FontId::VIAODA_LIBRE,           "fonts/ViaodaLibre-Regular.ttf" },
+    { FontId::BE_VIETNAM_PRO_REGULAR, "fonts/BeVietnamPro-Regular.ttf" },
+    { FontId::BE_VIETNAM_PRO_BOLD,    "fonts/BeVietnamPro-Bold.ttf" }
 }};
 
 constexpr std::array<SoundAssetDef, static_cast<size_t>(SoundId::COUNT)> SOUNDS = {{
