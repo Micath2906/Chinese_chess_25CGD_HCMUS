@@ -136,6 +136,9 @@ copy /y "$(TargetPath)" "$(ProjectDir)CoTuong.exe"</Command>
     <ClInclude Include="include\Tuong.h" />
     <ClInclude Include="include\TurnOrderRandomizer.h" />
     <ClInclude Include="include\UIAtlas.h" />
+    <ClInclude Include="include\TamQuocTheme.h" />
+    <ClInclude Include="include\TextFit.h" />
+    <ClInclude Include="include\UiText.h" />
     <ClInclude Include="include\Voi.h" />
     <ClInclude Include="include\Xe.h" />
   </ItemGroup>

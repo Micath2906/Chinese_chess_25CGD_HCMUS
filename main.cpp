@@ -32,6 +32,14 @@ int main(int argc, char* argv[]) {
         if (checkOnly) {
             std::cout << "[OK] All required assets are present and validated successfully.\n";
 
+            const auto badAudio = AssetManager::get().findUnsupportedAudio();
+            if (!badAudio.empty()) {
+                std::cerr << "[FAIL] Audio files SFML 2.6 cannot play (convert to .wav/.ogg):\n";
+                for (const auto& p : badAudio) std::cerr << "  - " << p << "\n";
+                return 1;
+            }
+            std::cout << "[OK] All audio files are .wav/.ogg/.flac.\n";
+
             // Unit Test: TurnOrderRandomizer
             std::cout << "[TEST] Running TurnOrderRandomizer unit test...\n";
             TurnOrderRandomizer t1(42);

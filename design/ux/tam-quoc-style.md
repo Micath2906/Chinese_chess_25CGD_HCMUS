@@ -82,3 +82,18 @@ cờ xanh trong tranh nền.
     (2 cột), thẻ hướng dẫn hoặc khối đỏ son "ĐANG CHỜ PHÍM MỚI".
   - Đường kẻ đồng phía trên hai nút "Áp dụng & Lưu" (`PRIMARY`) và
     "Khôi phục mặc định". Giá trị vẫn lưu vào `config.cfg` như cũ.
+
+## Chuỗi, chữ và tài nguyên (dọn kiến trúc)
+
+- **Chuỗi giao diện**: không viết `isVi ? "..." : "..."` trong code vẽ. Chuỗi mới thêm vào
+  `include/UiText.h` (cặp Việt / Anh) và lấy bằng `Loc::tr(UiText::KEY)`; chuỗi có tham số
+  dùng `{0}`, `{1}` và `Loc::fmt(UiText::KEY, { a, b })`. Các khoá cũ vẫn ở `LocKey` / `Loc::get`.
+- **Chữ vừa khung**: `include/TextFit.h` — `TextFit::make()` dựng `sf::Text` từ UTF-8,
+  `TextFit::fitToBox()` co chữ (tới ~3/4 cỡ gốc) rồi xuống dòng (tối đa 2 dòng) rồi co tiếp,
+  `TextFit::centerIn()` căn giữa. `Button` tự dùng các hàm này nên nhãn đổi ngôn ngữ không tràn nút.
+- **Nút màn hình tiêu đề**: 10 nút (Bắt đầu, 3 nút Quân lệnh, 3 nút Thế trận, 3 nút góc) là
+  `Button` trong `GameManager::titleButtons`; chuột, phím Enter / ESC / M / I / S đều gọi
+  `triggerClick()` của cùng một nút.
+- **Tài nguyên**: font và texture chỉ lấy từ `AssetManager` (đã bỏ `MenuAssets`). Âm thanh chỉ
+  dùng `.wav` / `.ogg`; `CoTuong.exe --check-assets` báo lỗi nếu trong `assets/audio` có định
+  dạng SFML 2.6 không phát được (vd `.mp3`).

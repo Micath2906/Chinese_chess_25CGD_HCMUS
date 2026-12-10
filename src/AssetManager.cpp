@@ -2,6 +2,7 @@
 #include <filesystem>
 #include <iostream>
 #include <algorithm>
+#include <cctype>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -107,7 +108,35 @@ bool AssetManager::validateAll(std::vector<std::string>& missing) {
         }
     }
 
+
+    // SFML 2.6 chỉ giải mã WAV / OGG / FLAC: định dạng khác (vd .mp3) coi như lỗi tài nguyên
+    auto audioOk = [](const char* rel) {
+        std::string ext = fs::u8path(rel).extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return ext == ".wav" || ext == ".ogg" || ext == ".flac";
+    };
+    for (const auto& def : AssetRegistry::SOUNDS) {
+        if (!audioOk(def.relativePath)) missing.push_back("[Format] " + std::string(def.relativePath) + " (SFML cần .wav/.ogg)");
+    }
+    for (const auto& def : AssetRegistry::MUSIC) {
+        if (!audioOk(def.relativePath)) missing.push_back("[Format] " + std::string(def.relativePath) + " (SFML cần .wav/.ogg)");
+    }
+
     return missing.empty();
+}
+
+std::vector<std::string> AssetManager::findUnsupportedAudio() const {
+    std::vector<std::string> found;
+    std::error_code ec;
+    fs::path audioDir = fs::u8path(resolvePath("audio"));
+    if (!fs::exists(audioDir, ec)) return found;
+    for (fs::recursive_directory_iterator it(audioDir, ec), end; !ec && it != end; it.increment(ec)) {
+        if (!it->is_regular_file(ec)) continue;
+        std::string ext = it->path().extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (ext != ".wav" && ext != ".ogg" && ext != ".flac") found.push_back(it->path().u8string());
+    }
+    return found;
 }
 
 bool AssetManager::loadTexture(TextureId id) {

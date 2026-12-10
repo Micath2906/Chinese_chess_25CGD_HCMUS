@@ -200,8 +200,7 @@ void SoundManager::sinhAmThanh() {
     auto& amInst = AssetManager::get();
     std::string loseFiles[] = {
         amInst.resolvePath("audio/sfx/lose.wav"),
-        amInst.resolvePath("audio/sfx/lose.ogg"),
-        amInst.resolvePath("audio/sfx/lose.mp3")
+        amInst.resolvePath("audio/sfx/lose.ogg")
     };
     for (const auto& lf : loseFiles) {
         if (!lf.empty() && bufferDefeat.loadFromFile(lf)) {
@@ -227,10 +226,8 @@ void SoundManager::sinhAmThanh() {
 
     // Try loading custom user wrong / illegal audio file if present
     std::string wrongFiles[] = {
-        amInst.resolvePath("audio/sfx/wrong.mp3"),
         amInst.resolvePath("audio/sfx/wrong.wav"),
         amInst.resolvePath("audio/sfx/wrong.ogg"),
-        amInst.resolvePath("audio/sfx/illegal.mp3"),
         amInst.resolvePath("audio/sfx/illegal.wav"),
         amInst.resolvePath("audio/sfx/illegal.ogg")
     };

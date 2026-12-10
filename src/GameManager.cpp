@@ -10,6 +10,7 @@
 #include "Localization.h"
 #include "FantasyUI.h"
 #include "AssetManager.h"
+#include "TextFit.h"
 
 namespace fs = std::filesystem;
 
@@ -254,6 +255,8 @@ void GameManager::phatAmThanhKetThuc() {
 }
 
 void GameManager::khoiTaoTatCaMenu() {
+    khoiTaoTitleButtons();
+
     float bw = 340.0f;
     float bh = 48.0f;
     float cx = (1200.0f - bw) / 2.0f;
@@ -266,11 +269,11 @@ void GameManager::khoiTaoTatCaMenu() {
 
     // Menu buttons (standard proportional ~ 220px x 48px)
     bool isVi = (Loc::getLanguage() == Language::TIENG_VIET);
-    menuChinh.themButton(0, 0, 240.0f, 44.0f, isVi ? "CHƠI" : "PLAY", [this]() {
+    menuChinh.themButton(0, 0, 240.0f, 44.0f, Loc::tr(UiText::PLAY), [this]() {
         soundManager.play(SoundType::CLICK);
         menuChinh.setSection(MenuSection::PLAY);
     });
-    menuChinh.themButton(0, 0, 240.0f, 44.0f, isVi ? "TẢI VÁN ĐẤU" : "LOAD GAME", [this]() {
+    menuChinh.themButton(0, 0, 240.0f, 44.0f, Loc::tr(UiText::LOAD_GAME), [this]() {
         soundManager.play(SoundType::CLICK);
         capNhatThongTinSlots();
         menuChinh.setSection(MenuSection::LOAD);
@@ -279,7 +282,7 @@ void GameManager::khoiTaoTatCaMenu() {
         soundManager.play(SoundType::CLICK);
         menuChinh.setSection(MenuSection::SETTINGS);
     });
-    menuChinh.themButton(0, 0, 240.0f, 44.0f, isVi ? "THÔNG TIN" : "INFO & RULES", [this]() {
+    menuChinh.themButton(0, 0, 240.0f, 44.0f, Loc::tr(UiText::INFO_RULES), [this]() {
         soundManager.play(SoundType::CLICK);
         menuChinh.setSection(MenuSection::INFO);
     });
@@ -289,12 +292,12 @@ void GameManager::khoiTaoTatCaMenu() {
     });
 
     // Gan Icons tu bo TravelBook cho 5 nut
-    auto& mAssets = getMenuAssets();
-    if (auto b = menuChinh.layButton(0)) b->setIcon(&mAssets.iconPlay);
-    if (auto b = menuChinh.layButton(1)) b->setIcon(&mAssets.iconLoad);
-    if (auto b = menuChinh.layButton(2)) b->setIcon(&mAssets.iconSettings);
-    if (auto b = menuChinh.layButton(3)) b->setIcon(&mAssets.iconInfo);
-    if (auto b = menuChinh.layButton(4)) b->setIcon(&mAssets.iconExit);
+    auto& assetMgr = AssetManager::get();
+    if (auto b = menuChinh.layButton(0)) b->setIcon(&assetMgr.texture(TextureId::TB_ICON_PLAY_01A));
+    if (auto b = menuChinh.layButton(1)) b->setIcon(&assetMgr.texture(TextureId::TB_ICON_RESTART_01A));
+    if (auto b = menuChinh.layButton(2)) b->setIcon(&assetMgr.texture(TextureId::TB_ICON_GEAR_01A));
+    if (auto b = menuChinh.layButton(3)) b->setIcon(&assetMgr.texture(TextureId::TB_ICON_STAR_01A));
+    if (auto b = menuChinh.layButton(4)) b->setIcon(&assetMgr.texture(TextureId::TB_ICON_CROSS_01A));
 
     // Callbacks xu ly noi dung trang phai
     menuChinh.onPlayPvp = [this]() {
@@ -334,7 +337,7 @@ void GameManager::khoiTaoTatCaMenu() {
         if (slot < 0 || slot >= static_cast<int>(slotInfos.size())) return "";
         const auto& info = slotInfos[slot];
         if (infoType == 0) {
-            if (!info.tonTai) return (Loc::getLanguage() == Language::TIENG_VIET) ? "(Ô lưu trống - Chưa có dữ liệu)" : "(Empty save slot)";
+            if (!info.tonTai) return Loc::tr(UiText::EMPTY_SAVE_SLOT);
             return info.tenCheDo + " • " + info.thoiGian;
         } else {
             if (!info.tonTai) return "";
@@ -460,13 +463,13 @@ void GameManager::khoiTaoTatCaMenu() {
     menuChinh.onPresetWasd = [this]() {
         keyConfig.setPreset(KeyPreset::WASD);
         soundManager.play(SoundType::CLICK);
-        hienToast(Loc::getLanguage() == Language::TIENG_VIET ? "Đã áp dụng bộ phím WASD!" : "Applied WASD controls!");
+        hienToast(Loc::tr(UiText::APPLIED_WASD_CONTROLS));
     };
 
     menuChinh.onPresetArrows = [this]() {
         keyConfig.setPreset(KeyPreset::ARROWS);
         soundManager.play(SoundType::CLICK);
-        hienToast(Loc::getLanguage() == Language::TIENG_VIET ? "Đã áp dụng bộ phím Mũi tên!" : "Applied Arrow controls!");
+        hienToast(Loc::tr(UiText::APPLIED_ARROW_CONTROLS));
     };
 
     menuChinh.onReturnToGame = [this]() {
@@ -483,7 +486,7 @@ void GameManager::khoiTaoTatCaMenu() {
     menuChinh.onApplySettings = [this]() {
         luuCaiDat();
         soundManager.play(SoundType::CLICK);
-        hienToast(Loc::getLanguage() == Language::TIENG_VIET ? "Đã lưu cài đặt thành công!" : "Settings saved successfully!");
+        hienToast(Loc::tr(UiText::SETTINGS_SAVED_SUCCESSFULLY));
         if (matchMenuTuDangChoi) {
             trangThai = TrangThai::DANG_CHOI;
             matchMenuTuDangChoi = false;
@@ -494,7 +497,7 @@ void GameManager::khoiTaoTatCaMenu() {
     menuChinh.onRestoreDefaults = [this]() {
         khoiPhucCaiDatMacDinh();
         soundManager.play(SoundType::CLICK);
-        hienToast(Loc::getLanguage() == Language::TIENG_VIET ? "Đã khôi phục cài đặt mặc định!" : "Restored default settings!");
+        hienToast(Loc::tr(UiText::RESTORED_DEFAULT_SETTINGS));
     };
 
     menuChinh.onConfirmExit = [this]() {
@@ -507,8 +510,8 @@ void GameManager::khoiTaoTatCaMenu() {
         bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
         switch (id) {
             case 0: return std::to_string(static_cast<int>(soundManager.getMasterVolume())) + "%";
-            case 1: return soundManager.getSfxBat() ? (vi ? "BẬT" : "ON") : (vi ? "TẮT" : "OFF");
-            case 2: return soundManager.getBgmBat() ? (vi ? "BẬT" : "ON") : (vi ? "TẮT" : "OFF");
+            case 1: return soundManager.getSfxBat() ? (Loc::tr(UiText::ON)) : (Loc::tr(UiText::OFF));
+            case 2: return soundManager.getBgmBat() ? (Loc::tr(UiText::ON)) : (Loc::tr(UiText::OFF));
             case 3: {
                 if (boardTheme == BoardTheme::CLASSIC_WOOD) return Loc::get(LocKey::THEME_WOOD);
                 if (boardTheme == BoardTheme::IMPERIAL_JADE) return Loc::get(LocKey::THEME_JADE);
@@ -527,9 +530,9 @@ void GameManager::khoiTaoTatCaMenu() {
                 return Loc::get(LocKey::ATMOSPHERE_SPARKS);
             }
             case 6: return fullscreenMode ? Loc::get(LocKey::MODE_FULLSCREEN) : Loc::get(LocKey::MODE_WINDOWED);
-            case 7: return vi ? "Tiếng Việt" : "English";
+            case 7: return Loc::tr(UiText::ENGLISH);
             case 8: return aiThinkRealistic ? Loc::get(LocKey::AI_THINK_REALISTIC) : Loc::get(LocKey::AI_THINK_INSTANT);
-            case 9: return checkAlarmSound ? (vi ? "BẬT" : "ON") : (vi ? "TẮT" : "OFF");
+            case 9: return checkAlarmSound ? (Loc::tr(UiText::ON)) : (Loc::tr(UiText::OFF));
             default: return "";
         }
     };
@@ -591,22 +594,22 @@ void GameManager::khoiTaoTatCaMenu() {
 void GameManager::capNhatNhanNut() {
     // 1. Menu Chinh (5 mục)
     bool isVi = (Loc::getLanguage() == Language::TIENG_VIET);
-    if (auto b = menuChinh.layButton(0)) b->setLabel(isVi ? "CHƠI" : "PLAY");
-    if (auto b = menuChinh.layButton(1)) b->setLabel(isVi ? "TẢI VÁN ĐẤU" : "LOAD GAME");
+    if (auto b = menuChinh.layButton(0)) b->setLabel(Loc::tr(UiText::PLAY));
+    if (auto b = menuChinh.layButton(1)) b->setLabel(Loc::tr(UiText::LOAD_GAME));
     if (auto b = menuChinh.layButton(2)) b->setLabel(Loc::get(LocKey::MENU_SETTINGS));
-    if (auto b = menuChinh.layButton(3)) b->setLabel(isVi ? "THÔNG TIN" : "INFO & RULES");
+    if (auto b = menuChinh.layButton(3)) b->setLabel(Loc::tr(UiText::INFO_RULES));
     if (auto b = menuChinh.layButton(4)) b->setLabel(Loc::get(LocKey::MENU_EXIT));
     menuChinh.capNhatNutTrangPhai();
 
     // 2. Settings Dashboard Tabs & Buttons
     if (settingsTabButtons.size() >= 4) {
-        settingsTabButtons[0]->setLabel(isVi ? "ÂM THANH" : "SOUND");
-        settingsTabButtons[1]->setLabel(isVi ? "LỐI CHƠI" : "GAMEPLAY");
-        settingsTabButtons[2]->setLabel(isVi ? "NGÔN NGỮ" : "LANGUAGE");
-        settingsTabButtons[3]->setLabel(isVi ? "ĐIỀU KHIỂN" : "CONTROLS");
+        settingsTabButtons[0]->setLabel(Loc::tr(UiText::SOUND));
+        settingsTabButtons[1]->setLabel(Loc::tr(UiText::GAMEPLAY));
+        settingsTabButtons[2]->setLabel(Loc::tr(UiText::LANGUAGE));
+        settingsTabButtons[3]->setLabel(Loc::tr(UiText::CONTROLS));
     }
-    if (settingsCloseBtn) settingsCloseBtn->setLabel(isVi ? "ĐÓNG" : "CLOSE");
-    if (settingsCollapseBtn) settingsCollapseBtn->setLabel(isVi ? "Quay lại" : "Back");
+    if (settingsCloseBtn) settingsCloseBtn->setLabel(Loc::tr(UiText::CLOSE));
+    if (settingsCollapseBtn) settingsCollapseBtn->setLabel(Loc::tr(UiText::BACK));
 
     if (sliderMaster) sliderMaster->setTitle(Loc::get(LocKey::SETTING_MASTER_VOL));
     if (sliderSfx) sliderSfx->setTitle(Loc::get(LocKey::SETTING_SFX_VOL));
@@ -617,7 +620,7 @@ void GameManager::capNhatNhanNut() {
         bool bgmOn = soundManager.getBgmBat();
         // Nút BẬT/TẮT nhỏ cạnh thanh trượt: bật = đỏ son, tắt = sơn mài
         auto setToggle = [isVi](Button& b, bool on) {
-            b.setLabel(on ? (isVi ? "BẬT" : "ON") : (isVi ? "TẮT" : "OFF"));
+            b.setLabel(on ? (Loc::tr(UiText::ON)) : (Loc::tr(UiText::OFF)));
             b.setKind(on ? TQ::ButtonKind::PRIMARY : TQ::ButtonKind::SECONDARY);
             b.setSelected(false);
         };
@@ -626,12 +629,12 @@ void GameManager::capNhatNhanNut() {
     }
 
     if (soundboardButtons.size() >= 6) {
-        soundboardButtons[0]->setLabel(isVi ? "Nước Đi" : "Move");
-        soundboardButtons[1]->setLabel(isVi ? "Ăn Quân" : "Capture");
-        soundboardButtons[2]->setLabel(isVi ? "Chiếu" : "Check");
-        soundboardButtons[3]->setLabel(isVi ? "Thắng" : "Win");
-        soundboardButtons[4]->setLabel(isVi ? "Đi Sai" : "Wrong");
-        soundboardButtons[5]->setLabel(isVi ? "Nhấp" : "Click");
+        soundboardButtons[0]->setLabel(Loc::tr(UiText::MOVE));
+        soundboardButtons[1]->setLabel(Loc::tr(UiText::CAPTURE));
+        soundboardButtons[2]->setLabel(Loc::tr(UiText::CHECK));
+        soundboardButtons[3]->setLabel(Loc::tr(UiText::WIN));
+        soundboardButtons[4]->setLabel(Loc::tr(UiText::WRONG));
+        soundboardButtons[5]->setLabel(Loc::tr(UiText::CLICK));
     }
 
     if (settingsGameplayButtons.size() >= 6) {
@@ -641,31 +644,32 @@ void GameManager::capNhatNhanNut() {
             b.setKind(on ? TQ::ButtonKind::PRIMARY : TQ::ButtonKind::SECONDARY);
             b.setSelected(false);
         };
-        const std::string onS = isVi ? "BẬT" : "ON";
-        const std::string offS = isVi ? "TẮT" : "OFF";
+        const std::string onS = Loc::tr(UiText::ON);
+        const std::string offS = Loc::tr(UiText::OFF);
         setValue(*settingsGameplayButtons[0], aiThinkRealistic,
-                 aiThinkRealistic ? (isVi ? "Tự nhiên" : "Natural") : (isVi ? "Tức thì" : "Instant"));
+                 aiThinkRealistic ? (Loc::tr(UiText::NATURAL)) : (Loc::tr(UiText::INSTANT)));
         setValue(*settingsGameplayButtons[1], checkAlarmSound, checkAlarmSound ? onS : offS);
         setValue(*settingsGameplayButtons[2], hienGoiY, hienGoiY ? onS : offS);
         setValue(*settingsGameplayButtons[3], hienNuocDiCuoi, hienNuocDiCuoi ? onS : offS);
         setValue(*settingsGameplayButtons[4], hienToaDo, hienToaDo ? onS : offS);
         setValue(*settingsGameplayButtons[5], fullscreenMode,
-                 fullscreenMode ? (isVi ? "Toàn màn hình" : "Fullscreen") : (isVi ? "Cửa sổ" : "Windowed"));
+                 fullscreenMode ? (Loc::tr(UiText::FULLSCREEN)) : (Loc::tr(UiText::WINDOWED)));
     }
 
     if (settingsLanguageButtons.size() >= 2) {
-        settingsLanguageButtons[0]->setLabel(isVi ? "TIẾNG VIỆT" : "VIETNAMESE");
-        settingsLanguageButtons[1]->setLabel(isVi ? "ENGLISH" : "ENGLISH");
+        settingsLanguageButtons[0]->setLabel(Loc::tr(UiText::VIETNAMESE));
+        settingsLanguageButtons[1]->setLabel(Loc::tr(UiText::ENGLISH_2));
     }
 
     if (settingsControlButtons.size() >= 7) {
-        const char* actionNamesVi[7] = { "Lên", "Xuống", "Trái", "Phải", "Chọn cờ", "Bỏ chọn", "Thoát nhanh" };
-        const char* actionNamesEn[7] = { "Cursor Up", "Cursor Down", "Cursor Left", "Cursor Right", "Select Piece", "Deselect", "Quick Quit" };
+        const UiText actionNames[7] = { UiText::ACT_CURSOR_UP, UiText::ACT_CURSOR_DOWN, UiText::ACT_CURSOR_LEFT,
+                                        UiText::ACT_CURSOR_RIGHT, UiText::ACT_SELECT_PIECE, UiText::ACT_DESELECT,
+                                        UiText::ACT_QUICK_QUIT };
         for (int a = 0; a < 7; ++a) {
             KeyAction act = static_cast<KeyAction>(a);
-            std::string actLabel = isVi ? actionNamesVi[a] : actionNamesEn[a];
+            std::string actLabel = Loc::tr(actionNames[a]);
             std::string keyVal = (rebindingAction == act)
-                ? (isVi ? "Nhấn phím bất kỳ..." : "Press any key...")
+                ? (Loc::tr(UiText::PRESS_ANY_KEY))
                 : KeyConfig::getKeyName(keyConfig.getActionKey(act));
             settingsControlButtons[a]->setLabel(actLabel + ":  " + keyVal);
             settingsControlButtons[a]->setSelected(rebindingAction == act);
@@ -862,30 +866,29 @@ void GameManager::khoiTaoDashboardSettings() {
     soundboardButtons.clear();
 
     bool isVi = (Loc::getLanguage() == Language::TIENG_VIET);
-    auto& mAssets = getMenuAssets();
-    sf::Font& f = mAssets.vnFontLoaded ? mAssets.vnFont : font;
-    sf::Font& fBold = mAssets.fontBoldLoaded ? mAssets.fontBold : fontBold;
+    sf::Font& f = getMenuFont(true, false);
+    sf::Font& fBold = getMenuFont(true, true);
 
     // 1. Four Category Tabs: Sound, Gameplay, Language, Controls
-    settingsTabButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, 380.0f, 58.0f, isVi ? "ÂM THANH" : "SOUND", fBold, [this]() {
+    settingsTabButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, 380.0f, 58.0f, Loc::tr(UiText::SOUND), fBold, [this]() {
         soundManager.play(SoundType::CLICK);
         activeSettingsTab = SettingsTab::SOUND;
         settingsDetailOpen = true;
         rebindingAction = KeyAction::COUNT;
     }));
-    settingsTabButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, 380.0f, 58.0f, isVi ? "LỐI CHƠI" : "GAMEPLAY", fBold, [this]() {
+    settingsTabButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, 380.0f, 58.0f, Loc::tr(UiText::GAMEPLAY), fBold, [this]() {
         soundManager.play(SoundType::CLICK);
         activeSettingsTab = SettingsTab::GAMEPLAY;
         settingsDetailOpen = true;
         rebindingAction = KeyAction::COUNT;
     }));
-    settingsTabButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, 380.0f, 58.0f, isVi ? "NGÔN NGỮ" : "LANGUAGE", fBold, [this]() {
+    settingsTabButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, 380.0f, 58.0f, Loc::tr(UiText::LANGUAGE), fBold, [this]() {
         soundManager.play(SoundType::CLICK);
         activeSettingsTab = SettingsTab::LANGUAGE;
         settingsDetailOpen = true;
         rebindingAction = KeyAction::COUNT;
     }));
-    settingsTabButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, 380.0f, 58.0f, isVi ? "ĐIỀU KHIỂN" : "CONTROLS", fBold, [this]() {
+    settingsTabButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, 380.0f, 58.0f, Loc::tr(UiText::CONTROLS), fBold, [this]() {
         soundManager.play(SoundType::CLICK);
         activeSettingsTab = SettingsTab::CONTROLS;
         settingsDetailOpen = true;
@@ -898,7 +901,7 @@ void GameManager::khoiTaoDashboardSettings() {
     }
 
     // Close button (when centered popup)
-    settingsCloseBtn = std::make_unique<Button>(0.0f, 0.0f, 220.0f, 44.0f, isVi ? "ĐÓNG" : "CLOSE", fBold, [this]() {
+    settingsCloseBtn = std::make_unique<Button>(0.0f, 0.0f, 220.0f, 44.0f, Loc::tr(UiText::CLOSE), fBold, [this]() {
         soundManager.play(SoundType::CLICK);
         trangThai = trangThaiTruocSettings;
         if (trangThai == TrangThai::DANG_CHOI) {
@@ -909,7 +912,7 @@ void GameManager::khoiTaoDashboardSettings() {
     settingsCloseBtn->setColors(sf::Color(240, 220, 180), sf::Color(255, 240, 190), sf::Color(255, 250, 210));
 
     // Collapse button (when slid to left)
-    settingsCollapseBtn = std::make_unique<Button>(0.0f, 0.0f, 224.0f, 44.0f, isVi ? "Quay lại" : "Back", fBold, [this]() {
+    settingsCollapseBtn = std::make_unique<Button>(0.0f, 0.0f, 224.0f, 44.0f, Loc::tr(UiText::BACK), fBold, [this]() {
         soundManager.play(SoundType::CLICK);
         settingsDetailOpen = false;
         rebindingAction = KeyAction::COUNT;
@@ -947,12 +950,12 @@ void GameManager::khoiTaoDashboardSettings() {
 
     // Soundboard Test Buttons (6 buttons evenly distributed across 540px)
     const float sbW = 80.0f;
-    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, isVi ? "Nước Đi" : "Move", fBold, [this]() { soundManager.play(SoundType::MOVE); }));
-    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, isVi ? "Ăn Quân" : "Capture", fBold, [this]() { soundManager.play(SoundType::CAPTURE); }));
-    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, isVi ? "Chiếu" : "Check", fBold, [this]() { soundManager.play(SoundType::CHECK); }));
-    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, isVi ? "Thắng" : "Win", fBold, [this]() { soundManager.play(SoundType::VICTORY); }));
-    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, isVi ? "Đi Sai" : "Wrong", fBold, [this]() { soundManager.play(SoundType::WRONG); }));
-    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, isVi ? "Nhấp" : "Click", fBold, [this]() { soundManager.play(SoundType::CLICK); }));
+    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, Loc::tr(UiText::MOVE), fBold, [this]() { soundManager.play(SoundType::MOVE); }));
+    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, Loc::tr(UiText::CAPTURE), fBold, [this]() { soundManager.play(SoundType::CAPTURE); }));
+    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, Loc::tr(UiText::CHECK), fBold, [this]() { soundManager.play(SoundType::CHECK); }));
+    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, Loc::tr(UiText::WIN), fBold, [this]() { soundManager.play(SoundType::VICTORY); }));
+    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, Loc::tr(UiText::WRONG), fBold, [this]() { soundManager.play(SoundType::WRONG); }));
+    soundboardButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, sbW, 40.0f, Loc::tr(UiText::CLICK), fBold, [this]() { soundManager.play(SoundType::CLICK); }));
     for (auto& sb : soundboardButtons) sb->setCharacterSize(12);
 
     // 3. Gameplay Controls (7 buttons)
@@ -1042,12 +1045,12 @@ void GameManager::khoiTaoDashboardSettings() {
     settingsBottomButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, 220.0f, 44.0f, Loc::get(LocKey::BTN_APPLY_SAVE), fBold, [this]() {
         luuCaiDat();
         soundManager.play(SoundType::VICTORY);
-        hienToast((Loc::getLanguage() == Language::TIENG_VIET) ? "Đã lưu cài đặt!" : "Settings saved!");
+        hienToast(Loc::tr(UiText::SETTINGS_SAVED));
     }));
     settingsBottomButtons.push_back(std::make_unique<Button>(0.0f, 0.0f, 220.0f, 44.0f, Loc::get(LocKey::BTN_RESTORE_DEFAULTS), fBold, [this]() {
         khoiPhucCaiDatMacDinh();
         soundManager.play(SoundType::CLICK);
-        hienToast((Loc::getLanguage() == Language::TIENG_VIET) ? "Đã khôi phục mặc định." : "Restored defaults.");
+        hienToast(Loc::tr(UiText::RESTORED_DEFAULTS));
     }));
     for (auto& btn : settingsBottomButtons) {
         btn->setCharacterSize(14);
@@ -1078,9 +1081,7 @@ void GameManager::khoiTaoNutTrongGame() {
     // Help '?' button, below the match info panel (it used to sit under it)
     auto btnHelp = std::make_unique<Button>(26.0f, 730.0f, 42.0f, 38.0f, "?", fontBold, [this]() {
         soundManager.play(SoundType::CLICK);
-        hienToast(Loc::getLanguage() == Language::TIENG_VIET 
-            ? "WASD/Mũi tên: Chọn ô • Enter/Space: Đi cờ • ESC: Menu" 
-            : "WASD/Arrows: Select • Enter/Space: Move • ESC: Menu");
+        hienToast(Loc::tr(UiText::WASD_ARROWS_SELECT_ENTER_SPACE_MOVE_ESC));
     });
     btnHelp->setCharacterSize(16);
     btnHelp->setColors(sf::Color(65, 55, 35, 240), sf::Color(105, 90, 55, 255), sf::Color(45, 38, 25, 255));
@@ -1108,14 +1109,14 @@ void GameManager::khoiTaoNutTrongGame() {
     // 3. Draw Offer Dialog Buttons
     bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
     btnAcceptDraw = std::make_unique<Button>(410.0f, 430.0f, 170.0f, 44.0f,
-        vi ? "Đồng Ý (Hòa)" : "Accept Draw", font, [this]() {
+        Loc::tr(UiText::ACCEPT_DRAW), font, [this]() {
         chapNhanHoa();
     });
     btnAcceptDraw->setCharacterSize(15);
     btnAcceptDraw->setColors(sf::Color(45, 95, 65, 250), sf::Color(65, 135, 95, 255), sf::Color(35, 75, 50, 255));
 
     btnDeclineDraw = std::make_unique<Button>(620.0f, 430.0f, 170.0f, 44.0f,
-        vi ? "Từ Chối" : "Decline", font, [this]() {
+        Loc::tr(UiText::DECLINE), font, [this]() {
         tuChoiHoa();
     });
     btnDeclineDraw->setCharacterSize(15);
@@ -1145,7 +1146,7 @@ void GameManager::khoiTaoNutTrongGame() {
         dongMenuPopUp();
         thucHienLuuGame();
     });
-    themNutTamDung(3, vi ? "Cài đặt" : "Settings", TQ::ButtonKind::SECONDARY, [this]() {
+    themNutTamDung(3, Loc::tr(UiText::SETTINGS), TQ::ButtonKind::SECONDARY, [this]() {
         dongMenuPopUp();
         moMenuCaiDat(TrangThai::DANG_CHOI);
         soundManager.play(SoundType::CLICK);
@@ -1170,7 +1171,7 @@ void GameManager::khoiTaoNutPopup() {
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
     sf::Font& fBtn = getMenuFont(tiengViet, true);
 
-    auto& assets = getMenuAssets();
+    auto& assetMgr = AssetManager::get();
 
     // 1. Play Again
     std::string againLabel = Loc::get(LocKey::PLAY_AGAIN) + " (Enter)";
@@ -1180,11 +1181,11 @@ void GameManager::khoiTaoNutPopup() {
     });
     btnAgain->setColors(sf::Color(35, 125, 75, 245), sf::Color(45, 165, 95, 255), sf::Color(25, 95, 55, 255));
     btnAgain->setKind(TQ::ButtonKind::PRIMARY);
-    if (assets.iconPlay.getSize().x > 0) btnAgain->setIcon(&assets.iconPlay);
+    if (assetMgr.texture(TextureId::TB_ICON_PLAY_01A).getSize().x > 0) btnAgain->setIcon(&assetMgr.texture(TextureId::TB_ICON_PLAY_01A));
     popupButtons.push_back(std::move(btnAgain));
 
     // 2. View Board (Xem bàn cờ)
-    std::string viewLabel = tiengViet ? "Xem bàn cờ (V)" : "View Board (V)";
+    std::string viewLabel = Loc::tr(UiText::VIEW_BOARD_V);
     auto btnView = std::make_unique<Button>(dx + 216.0f, py, pw, ph, viewLabel, fBtn, [this]() {
         soundManager.play(SoundType::CLICK);
         xemBanCoSauKetThuc = true;
@@ -1199,7 +1200,7 @@ void GameManager::khoiTaoNutPopup() {
         quayLaiMenu();
     });
     btnBack->setColors(sf::Color(140, 45, 45, 245), sf::Color(180, 60, 60, 255), sf::Color(105, 30, 30, 255));
-    if (assets.iconExit.getSize().x > 0) btnBack->setIcon(&assets.iconExit);
+    if (assetMgr.texture(TextureId::TB_ICON_CROSS_01A).getSize().x > 0) btnBack->setIcon(&assetMgr.texture(TextureId::TB_ICON_CROSS_01A));
     popupButtons.push_back(std::move(btnBack));
 }
 
@@ -1384,9 +1385,9 @@ void GameManager::apDungCheDoManHinh() {
 
 void GameManager::batDauPvp() {
     std::string n1 = inputP1Name->getValue();
-    if (n1.empty()) n1 = (Loc::getLanguage() == Language::TIENG_VIET ? "Người chơi 1" : "Player 1");
+    if (n1.empty()) n1 = (Loc::tr(UiText::PLAYER_1));
     std::string n2 = inputP2Name->getValue();
-    if (n2.empty()) n2 = (Loc::getLanguage() == Language::TIENG_VIET ? "Người chơi 2" : "Player 2");
+    if (n2.empty()) n2 = (Loc::tr(UiText::PLAYER_2));
 
     if (pvpFirstPlayer == 1) {
         tenNguoiChoiDo = n1;
@@ -1409,7 +1410,7 @@ void GameManager::batDauPvp() {
 
 void GameManager::batDauPvai() {
     std::string n = inputAiPlayerName->getValue();
-    if (n.empty()) n = (Loc::getLanguage() == Language::TIENG_VIET ? "Người chơi" : "Player");
+    if (n.empty()) n = (Loc::tr(UiText::PLAYER));
 
     Mau chosenSide = Mau::DO;
     if (aiFirstChoice == 0) chosenSide = Mau::DO;
@@ -1651,11 +1652,11 @@ void GameManager::chay() {
                     khoiTaoDefeatParticles();
                     kichHoatRungManHinh(0.45f, 7.0f);
                 } else if (biChieu) {
-                    lyDoKetThuc = tiengViet ? "Chiếu bí đối phương!" : "Checkmate!";
+                    lyDoKetThuc = Loc::tr(UiText::CHECKMATE);
                     soundManager.play(SoundType::VICTORY);
                     khoiTaoVictoryParticles();
                 } else {
-                    lyDoKetThuc = tiengViet ? "Đối phương hết nước đi (Khốn bí)!" : "Opponent has no legal moves (Stalemate)!";
+                    lyDoKetThuc = Loc::tr(UiText::OPPONENT_HAS_NO_LEGAL_MOVES_STALEMATE);
                     soundManager.play(SoundType::VICTORY);
                     khoiTaoVictoryParticles();
                 }
@@ -2101,108 +2102,43 @@ void GameManager::xuLyBanPhim(sf::Keyboard::Key key, bool ctrl) {
     }
 
     if (trangThai == TrangThai::TITLE_SCREEN) {
-        if (key == sf::Keyboard::M) {
-            soundManager.setBgmBat(!soundManager.getBgmBat());
-            soundManager.play(SoundType::CLICK);
-            luuCaiDat();
-            bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
-            hienToast(soundManager.getBgmBat() ? (vi ? "Nhạc nền: BẬT" : "BGM: ON") 
-                                               : (vi ? "Nhạc nền: TẮT" : "BGM: OFF"));
-            return;
-        }
-        if (key == sf::Keyboard::I) {
-            soundManager.play(SoundType::CLICK);
-            trangThaiTruocIntro = TrangThai::TITLE_SCREEN;
-            trangThai = TrangThai::INTRODUCTION_MENU;
-            return;
-        }
+        if (titleButtons.empty()) return;
+        // Phím tắt nút góc
+        if (key == sf::Keyboard::M) { titleBtn(TitleBtn::SOUND).triggerClick(); return; }
+        if (key == sf::Keyboard::I) { titleBtn(TitleBtn::INFO).triggerClick(); return; }
+
+        const auto menu = titleNutMenuCon();
+        const int n = static_cast<int>(menu.size());
+        if (titleMenuIndex < 0 || titleMenuIndex >= n) titleMenuIndex = 0;
 
         if (titleSubMenu == TitleSubMenu::MAIN_START) {
-            if (key == sf::Keyboard::S) {
-                soundManager.play(SoundType::CLICK);
-                moMenuCaiDat(TrangThai::TITLE_SCREEN);
-                return;
-            }
-            if (key == sf::Keyboard::Return || key == sf::Keyboard::Space) {
-                soundManager.play(SoundType::CLICK);
-                titleSubMenu = TitleSubMenu::PLAY_LOAD;
-                titleMenuIndex = 0;
-                return;
-            }
+            if (key == sf::Keyboard::S) { titleBtn(TitleBtn::SETTINGS).triggerClick(); return; }
             if (key == sf::Keyboard::Escape) {
                 soundManager.play(SoundType::CLICK);
                 luuCaiDat();
                 window.close();
                 return;
             }
-        } else if (titleSubMenu == TitleSubMenu::PLAY_LOAD) {
+        } else {
             if (key == sf::Keyboard::W || key == sf::Keyboard::Up) {
                 soundManager.play(SoundType::CLICK);
-                titleMenuIndex = (titleMenuIndex + 2) % 3;
+                titleMenuIndex = (titleMenuIndex + n - 1) % n;
                 return;
             }
             if (key == sf::Keyboard::S || key == sf::Keyboard::Down) {
                 soundManager.play(SoundType::CLICK);
-                titleMenuIndex = (titleMenuIndex + 1) % 3;
-                return;
-            }
-            if (key == sf::Keyboard::Return || key == sf::Keyboard::Space) {
-                soundManager.play(SoundType::CLICK);
-                if (titleMenuIndex == 0) {
-                    titleSubMenu = TitleSubMenu::MODE_SELECT;
-                    titleMenuIndex = 0;
-                } else if (titleMenuIndex == 1) {
-                    trangThaiTruocLoad = TrangThai::TITLE_SCREEN;
-                    capNhatThongTinSlots();
-                    trangThai = TrangThai::LOAD_MENU;
-                } else {
-                    titleSubMenu = TitleSubMenu::MAIN_START;
-                    titleMenuIndex = 0;
-                }
+                titleMenuIndex = (titleMenuIndex + 1) % n;
                 return;
             }
             if (key == sf::Keyboard::Escape) {
-                soundManager.play(SoundType::CLICK);
-                titleSubMenu = TitleSubMenu::MAIN_START;
-                titleMenuIndex = 0;
+                // ESC = nút "Quay lại" của menu con hiện tại (luôn ở cuối danh sách)
+                titleBtn(menu.back()).triggerClick();
                 return;
             }
-        } else if (titleSubMenu == TitleSubMenu::MODE_SELECT) {
-            if (key == sf::Keyboard::W || key == sf::Keyboard::Up) {
-                soundManager.play(SoundType::CLICK);
-                titleMenuIndex = (titleMenuIndex + 2) % 3;
-                return;
-            }
-            if (key == sf::Keyboard::S || key == sf::Keyboard::Down) {
-                soundManager.play(SoundType::CLICK);
-                titleMenuIndex = (titleMenuIndex + 1) % 3;
-                return;
-            }
-            if (key == sf::Keyboard::Return || key == sf::Keyboard::Space) {
-                soundManager.play(SoundType::CLICK);
-                if (titleMenuIndex == 0) {
-                    pvpRollBanner = "";
-                    pvpSetupStep = 1;
-                    playSetupMode = 1;
-                    khoiTaoPlaySetupButtons();
-                    trangThai = TrangThai::PVP_SETUP;
-                } else if (titleMenuIndex == 1) {
-                    aiRollBanner = "";
-                    playSetupMode = 0;
-                    khoiTaoPlaySetupButtons();
-                    trangThai = TrangThai::PVAI_SETUP;
-                } else {
-                    titleSubMenu = TitleSubMenu::PLAY_LOAD;
-                    titleMenuIndex = 0;
-                }
-                return;
-            }
-            if (key == sf::Keyboard::Escape) {
-                soundManager.play(SoundType::CLICK);
-                titleSubMenu = TitleSubMenu::PLAY_LOAD;
-                titleMenuIndex = 0;
-                return;
-            }
+        }
+        if (key == sf::Keyboard::Return || key == sf::Keyboard::Space) {
+            titleBtn(menu[titleMenuIndex]).triggerClick();
+            return;
         }
         return;
     }
@@ -2233,8 +2169,8 @@ void GameManager::xuLyBanPhim(sf::Keyboard::Key key, bool ctrl) {
             soundManager.play(SoundType::CLICK);
             luuCaiDat();
             bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
-            hienToast(soundManager.getBgmBat() ? (vi ? "Nhạc nền: BẬT" : "BGM: ON") 
-                                               : (vi ? "Nhạc nền: TẮT" : "BGM: OFF"));
+            hienToast(soundManager.getBgmBat() ? (Loc::tr(UiText::BGM_ON)) 
+                                               : (Loc::tr(UiText::BGM_OFF)));
             menuChinh.capNhatNutTrangPhai();
             return;
         }
@@ -2495,8 +2431,7 @@ void GameManager::capNhatDongHo(float dt) {
             loaiKetThuc = KetThucLyDo::HET_GIO;
             bool playerLostToAi = (cheDoChoi == CheDoChoi::VOI_MAY && aiPlayerSide == Mau::DO);
             bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
-            lyDoKetThuc = vi ? (playerLostToAi ? "Bạn đã hết thời gian suy nghĩ!" : "Quân Đỏ hết giờ!")
-                             : (playerLostToAi ? "You ran out of time!" : "Red time out!");
+            lyDoKetThuc = Loc::tr(playerLostToAi ? UiText::TIME_OUT_YOU : UiText::TIME_OUT_RED);
             if (playerLostToAi) {
                 soundManager.play(SoundType::DEFEAT);
                 khoiTaoDefeatParticles();
@@ -2516,8 +2451,7 @@ void GameManager::capNhatDongHo(float dt) {
             loaiKetThuc = KetThucLyDo::HET_GIO;
             bool playerLostToAi = (cheDoChoi == CheDoChoi::VOI_MAY && aiPlayerSide == Mau::DEN);
             bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
-            lyDoKetThuc = vi ? (playerLostToAi ? "Bạn đã hết thời gian suy nghĩ!" : "Quân Đen hết giờ!")
-                             : (playerLostToAi ? "You ran out of time!" : "Black time out!");
+            lyDoKetThuc = Loc::tr(playerLostToAi ? UiText::TIME_OUT_YOU : UiText::TIME_OUT_BLACK);
             if (playerLostToAi) {
                 soundManager.play(SoundType::DEFEAT);
                 khoiTaoDefeatParticles();
@@ -2575,14 +2509,10 @@ void GameManager::xuLyLuotAI(float dt) {
                     if (banCo.getNguoiThang() == Mau::HOA) {
                         if (banCo.isHoaDoLapLai()) {
                             loaiKetThuc = KetThucLyDo::HOA_LAP_LAI;
-                            lyDoKetThuc = (Loc::getLanguage() == Language::TIENG_VIET)
-                                ? "Hòa cờ do lặp lại nước đi 3 lần!"
-                                : "Draw by threefold repetition rule!";
+                            lyDoKetThuc = Loc::tr(UiText::DRAW_BY_THREEFOLD_REPETITION_RULE);
                         } else {
                             loaiKetThuc = KetThucLyDo::KHON_BI;
-                            lyDoKetThuc = (Loc::getLanguage() == Language::TIENG_VIET)
-                                ? "Không còn nước đi hợp lệ (Hòa cờ)."
-                                : "No legal moves left (Draw).";
+                            lyDoKetThuc = Loc::tr(UiText::NO_LEGAL_MOVES_LEFT_DRAW);
                         }
                         soundManager.play(SoundType::CLICK);
                     } else if (banCo.getNguoiThang() == aiPlayerSide) {
@@ -2611,14 +2541,10 @@ void GameManager::xuLyLuotAI(float dt) {
             banCo.setNguoiThang(aiPlayerSide);
             if (banCo.kiemTraChieu(aiMau) || banCo.kiemTraChieuTuong()) {
                 loaiKetThuc = KetThucLyDo::CHIEU_BI;
-                lyDoKetThuc = (Loc::getLanguage() == Language::TIENG_VIET)
-                    ? "Bạn đã chiếu bí máy AI!"
-                    : "You checkmated the AI!";
+                lyDoKetThuc = Loc::tr(UiText::YOU_CHECKMATED_THE_AI);
             } else {
                 loaiKetThuc = KetThucLyDo::KHON_BI;
-                lyDoKetThuc = (Loc::getLanguage() == Language::TIENG_VIET)
-                    ? "Máy AI hết nước đi (Khốn bí)!"
-                    : "AI has no legal moves (Stalemate)!";
+                lyDoKetThuc = Loc::tr(UiText::AI_HAS_NO_LEGAL_MOVES_STALEMATE);
             }
             soundManager.play(SoundType::VICTORY);
             khoiTaoVictoryParticles();
@@ -2637,9 +2563,7 @@ void GameManager::chonQuan(int hang, int cot) {
         } else {
             viTriNuocDiSai = sf::Vector2i(hang, cot);
             thoiGianNuocDiSai = 1.2f;
-            lyDoNuocDiSai = (Loc::getLanguage() == Language::TIENG_VIET)
-                ? "Không thể chọn quân của đối phương!"
-                : "Cannot select opponent's piece!";
+            lyDoNuocDiSai = Loc::tr(UiText::CANNOT_SELECT_OPPONENT_S_PIECE);
             viTriQuanRung = sf::Vector2i(hang, cot);
             thoiGianRungQuan = 0.35f;
             soundManager.play(SoundType::WRONG);
@@ -2689,14 +2613,10 @@ void GameManager::diChuyenQuan(int hang, int cot) {
                 if (banCo.getNguoiThang() == Mau::HOA) {
                     if (banCo.isHoaDoLapLai()) {
                         loaiKetThuc = KetThucLyDo::HOA_LAP_LAI;
-                        lyDoKetThuc = (Loc::getLanguage() == Language::TIENG_VIET)
-                            ? "Hòa cờ do lặp lại nước đi 3 lần!"
-                            : "Draw by threefold repetition rule!";
+                        lyDoKetThuc = Loc::tr(UiText::DRAW_BY_THREEFOLD_REPETITION_RULE);
                     } else {
                         loaiKetThuc = KetThucLyDo::KHON_BI;
-                        lyDoKetThuc = (Loc::getLanguage() == Language::TIENG_VIET)
-                            ? "Không còn nước đi hợp lệ (Hòa cờ theo luật)."
-                            : "No legal moves left (Draw).";
+                        lyDoKetThuc = Loc::tr(UiText::NO_LEGAL_MOVES_LEFT_DRAW_2);
                     }
                     soundManager.play(SoundType::CLICK);
                 } else {
@@ -2711,15 +2631,11 @@ void GameManager::diChuyenQuan(int hang, int cot) {
                         khoiTaoDefeatParticles();
                         kichHoatRungManHinh(0.45f, 7.0f);
                     } else if (biChieuMauThua) {
-                        lyDoKetThuc = (Loc::getLanguage() == Language::TIENG_VIET)
-                            ? "Chiếu bí đối phương!"
-                            : "Checkmate!";
+                        lyDoKetThuc = Loc::tr(UiText::CHECKMATE);
                         soundManager.play(SoundType::VICTORY);
                         khoiTaoVictoryParticles();
                     } else {
-                        lyDoKetThuc = (Loc::getLanguage() == Language::TIENG_VIET)
-                            ? "Đối phương hết nước đi (Khốn bí)!"
-                            : "Opponent has no legal moves (Stalemate)!";
+                        lyDoKetThuc = Loc::tr(UiText::OPPONENT_HAS_NO_LEGAL_MOVES_STALEMATE);
                         soundManager.play(SoundType::VICTORY);
                         khoiTaoVictoryParticles();
                     }
@@ -2731,9 +2647,7 @@ void GameManager::diChuyenQuan(int hang, int cot) {
         } else {
             viTriNuocDiSai = sf::Vector2i(hang, cot);
             thoiGianNuocDiSai = 1.3f;
-            lyDoNuocDiSai = (Loc::getLanguage() == Language::TIENG_VIET)
-                ? "Nước đi không hợp lệ!"
-                : "Illegal move!";
+            lyDoNuocDiSai = Loc::tr(UiText::ILLEGAL_MOVE);
             if (quanDangChon) {
                 viTriQuanRung = sf::Vector2i(quanDangChon->getHang(), quanDangChon->getCot());
                 thoiGianRungQuan = 0.35f;
@@ -2791,9 +2705,9 @@ void GameManager::thucHienDauHang(Mau mau) {
     std::string tenNguoi = (mau == Mau::DO) ? tenNguoiChoiDo : tenNguoiChoiDen;
     bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
     if (mau == Mau::DO) {
-        lyDoKetThuc = vi ? (tenNguoi + " (Quân Đỏ) đã xin đầu hàng.") : (tenNguoi + " (Red) has resigned.");
+        lyDoKetThuc = Loc::fmt(UiText::FMT_RESIGNED_RED, { tenNguoi });
     } else {
-        lyDoKetThuc = vi ? (tenNguoi + " (Quân Đen) đã xin đầu hàng.") : (tenNguoi + " (Black) has resigned.");
+        lyDoKetThuc = Loc::fmt(UiText::FMT_RESIGNED_BLACK, { tenNguoi });
     }
     bool playerLostToAi = (cheDoChoi == CheDoChoi::VOI_MAY && mau == aiPlayerSide);
     if (playerLostToAi) {
@@ -2823,7 +2737,7 @@ void GameManager::chapNhanHoa() {
     banCo.xinHoa();
     loaiKetThuc = KetThucLyDo::HOA_THOA_THUAN;
     bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
-    lyDoKetThuc = vi ? "Hai bên đã đồng thuận hòa cờ." : "Both players agreed to a draw.";
+    lyDoKetThuc = Loc::tr(UiText::BOTH_PLAYERS_AGREED_TO_A_DRAW);
     soundManager.play(SoundType::CLICK);
     khoiTaoVictoryParticles();
     khoiTaoNutPopup();
@@ -2833,7 +2747,7 @@ void GameManager::tuChoiHoa() {
     hienPopupXinHoa = false;
     soundManager.play(SoundType::CLICK);
     bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
-    hienToast(vi ? "Lời đề nghị hòa cờ đã bị từ chối!" : "Draw offer was declined!");
+    hienToast(Loc::tr(UiText::DRAW_OFFER_WAS_DECLINED));
 }
 
 void GameManager::thucHienLuuGame() {
@@ -2974,7 +2888,7 @@ void GameManager::ve() {
     // Task 1: Draw full-window cover background BEFORE applying centered 1200x800 viewport,
     // covering 100% of any aspect ratio (16:9 fullscreen, ultrawide, maximized window) with zero black bars.
     sf::Vector2u winSz = window.getSize();
-    auto& mAssets = getMenuAssets();
+    auto& assetMgr = AssetManager::get();
     if (winSz.x > 0 && winSz.y > 0) {
         float winW = static_cast<float>(winSz.x);
         float winH = static_cast<float>(winSz.y);
@@ -3017,7 +2931,7 @@ void GameManager::ve() {
                 window.draw(bgSprite);
             }
         } else {
-            if (mAssets.cleanBg.getSize().x > 0) {
+            if (assetMgr.texture(TextureId::BACKGROUND_PAVILION).getSize().x > 0) {
                 veNenMenuGiaoDien(window);
             } else if (textureBackground.getSize().x > 0 && textureBackground.getSize().y > 0) {
                 sf::Sprite bgSprite(textureBackground);
@@ -3104,14 +3018,14 @@ void GameManager::ve() {
     veToast();
 
     // Draw cursor
-    if (mAssets.cursorNormal.getSize().x > 0) {
+    if (assetMgr.texture(TextureId::TB_CURSOR_01C).getSize().x > 0) {
         sf::Vector2i mPos = sf::Mouse::getPosition(window);
         if (mPos.x >= 0 && mPos.x < static_cast<int>(winSz.x) &&
             mPos.y >= 0 && mPos.y < static_cast<int>(winSz.y)) {
             bool isPressed = sf::Mouse::isButtonPressed(sf::Mouse::Left);
-            const sf::Texture& curTex = (isPressed && mAssets.cursorPressed.getSize().x > 0)
-                                        ? mAssets.cursorPressed
-                                        : mAssets.cursorNormal;
+            const sf::Texture& curTex = (isPressed && assetMgr.texture(TextureId::TB_CURSOR_01D).getSize().x > 0)
+                                        ? assetMgr.texture(TextureId::TB_CURSOR_01D)
+                                        : assetMgr.texture(TextureId::TB_CURSOR_01C);
             sf::Sprite curSprite(curTex);
             curSprite.setOrigin(1.0f, 0.0f);
             curSprite.setScale(2.2f, 2.2f);
@@ -3658,16 +3572,16 @@ void GameManager::veHighlights() {
             // Badge on General
             bool placeAboveK = (tuongThua->getHang() > 4);
             if (loaiKetThuc == KetThucLyDo::DAU_HANG) {
-                veHuyHieuQuan(kPos, tiengViet ? "ĐẦU HÀNG" : "RESIGNED",
+                veHuyHieuQuan(kPos, Loc::tr(UiText::RESIGNED),
                              sf::Color(120, 45, 35, 240), sf::Color(225, 110, 90), sf::Color(255, 235, 180), placeAboveK);
             } else if (loaiKetThuc == KetThucLyDo::HET_GIO) {
-                veHuyHieuQuan(kPos, tiengViet ? "HẾT GIỜ" : "TIME OUT",
+                veHuyHieuQuan(kPos, Loc::tr(UiText::TIME_OUT),
                              sf::Color(135, 65, 20, 240), sf::Color(245, 150, 45), sf::Color(255, 235, 180), placeAboveK);
             } else if (!danhSachChieu.empty()) {
-                veHuyHieuQuan(kPos, tiengViet ? "BỊ CHIẾU BÍ" : "CHECKMATED",
+                veHuyHieuQuan(kPos, Loc::tr(UiText::CHECKMATED),
                              sf::Color(145, 18, 18, 240), sf::Color(255, 75, 65), sf::Color(255, 235, 140), placeAboveK);
             } else {
-                veHuyHieuQuan(kPos, tiengViet ? "BỊ KHỐN BÍ" : "STALEMATED",
+                veHuyHieuQuan(kPos, Loc::tr(UiText::STALEMATED),
                              sf::Color(140, 75, 15, 240), sf::Color(245, 150, 40), sf::Color(255, 240, 160), placeAboveK);
             }
 
@@ -3691,7 +3605,7 @@ void GameManager::veHighlights() {
 
                 // Badge on checking piece
                 bool placeAboveAtk = (qAtk->getHang() > 4);
-                veHuyHieuQuan(atkPos, tiengViet ? "CHIẾU BÍ" : "CHECKMATE",
+                veHuyHieuQuan(atkPos, Loc::tr(UiText::CHECKMATE_2),
                              sf::Color(145, 95, 15, 240), sf::Color(255, 215, 60), sf::Color(255, 250, 190), placeAboveAtk);
             }
         }
@@ -3835,7 +3749,7 @@ void GameManager::veThanhThongBao() {
             banner.setFillColor(sf::Color(140, 25, 25, static_cast<sf::Uint8>(210 + pulse * 45)));
             banner.setOutlineColor(sf::Color(255, 215, 0));
             std::string winner = (banCo.getNguoiThang() == Mau::DO) ? tenNguoiChoiDo : tenNguoiChoiDen;
-            std::string winnerSide = (banCo.getNguoiThang() == Mau::DO) ? (tiengViet ? "BÊN ĐỎ" : "RED") : (tiengViet ? "BÊN ĐEN" : "BLACK");
+            std::string winnerSide = (banCo.getNguoiThang() == Mau::DO) ? (Loc::tr(UiText::RED)) : (Loc::tr(UiText::BLACK));
             window.draw(banner);
             ve4GocLuaChon(window, sf::Vector2f(bx, by), sf::Vector2f(bw, bh), 2.0f, 1.5f);
 
@@ -3843,20 +3757,11 @@ void GameManager::veThanhThongBao() {
             t.setFont(fontBold);
             t.setCharacterSize(16);
             t.setStyle(sf::Text::Bold);
-            std::string endPrefixVi = "CHIẾU BÍ!";
-            std::string endPrefixEn = "CHECKMATE!";
-            if (loaiKetThuc == KetThucLyDo::DAU_HANG) {
-                endPrefixVi = "ĐẦU HÀNG!";
-                endPrefixEn = "RESIGNATION!";
-            } else if (loaiKetThuc == KetThucLyDo::HET_GIO) {
-                endPrefixVi = "HẾT GIỜ!";
-                endPrefixEn = "TIME OUT!";
-            } else if (loaiKetThuc == KetThucLyDo::KHON_BI) {
-                endPrefixVi = "KHỐN BÍ!";
-                endPrefixEn = "STALEMATE!";
-            }
-            t.setString(toUtf8(tiengViet ? (endPrefixVi + " " + winner + " (" + winnerSide + ") CHIẾN THẮNG!")
-                                         : (endPrefixEn + " " + winner + " (" + winnerSide + ") WINS!")));
+            UiText endPrefix = UiText::END_CHECKMATE;
+            if (loaiKetThuc == KetThucLyDo::DAU_HANG) endPrefix = UiText::END_RESIGNATION;
+            else if (loaiKetThuc == KetThucLyDo::HET_GIO) endPrefix = UiText::END_TIME_OUT;
+            else if (loaiKetThuc == KetThucLyDo::KHON_BI) endPrefix = UiText::END_STALEMATE;
+            t.setString(toUtf8(Loc::fmt(UiText::FMT_END_BANNER_WIN, { Loc::tr(endPrefix), winner, winnerSide })));
             t.setFillColor(sf::Color(255, 230, 100));
             sf::FloatRect tb = t.getLocalBounds();
             t.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
@@ -3872,7 +3777,7 @@ void GameManager::veThanhThongBao() {
             t.setFont(fontBold);
             t.setCharacterSize(16);
             t.setStyle(sf::Text::Bold);
-            t.setString(toUtf8(tiengViet ? "HÒA CỜ! HAI BÊN BẤT PHÂN THẮNG BẠI" : "DRAW MATCH! NO WINNER"));
+            t.setString(toUtf8(Loc::tr(UiText::DRAW_MATCH_NO_WINNER)));
             t.setFillColor(sf::Color(255, 230, 140));
             sf::FloatRect tb = t.getLocalBounds();
             t.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
@@ -3882,9 +3787,9 @@ void GameManager::veThanhThongBao() {
     } else if (checkAlert) {
         std::string sideStr;
         if (banCo.getLuotChoi() == Mau::DO) {
-            sideStr = tiengViet ? "BÊN ĐỎ ĐANG BỊ CHIẾU TƯỚNG!" : "RED KING IS UNDER CHECK!";
+            sideStr = Loc::tr(UiText::RED_KING_IS_UNDER_CHECK);
         } else {
-            sideStr = tiengViet ? "BÊN ĐEN ĐANG BỊ CHIẾU TƯỚNG!" : "BLACK KING IS UNDER CHECK!";
+            sideStr = Loc::tr(UiText::BLACK_KING_IS_UNDER_CHECK);
         }
 
         sf::Text t;
@@ -3920,8 +3825,8 @@ void GameManager::veThanhThongBao() {
         TQ::bannerStrip(window, sf::FloatRect(tx, ty, tw, th), isRed ? TQ::CINNABAR : TQ::INDIGO_HI, true);
 
         std::string turnStr = isRed
-            ? (tiengViet ? "• LƯỢT ĐI: BÊN ĐỎ (TIÊN) •" : "• TURN: RED SIDE •")
-            : (tiengViet ? "• LƯỢT ĐI: BÊN ĐEN (HẬU) •" : "• TURN: BLACK SIDE •");
+            ? (Loc::tr(UiText::TURN_RED_SIDE))
+            : (Loc::tr(UiText::TURN_BLACK_SIDE));
 
         sf::Text tShadow;
         tShadow.setFont(fontBold);
@@ -4013,7 +3918,7 @@ void GameManager::veThanhBenTrai() {
     rSide.setFont(fontBold);
     rSide.setCharacterSize(12);
     rSide.setStyle(sf::Text::Bold);
-    rSide.setString(toUtf8(tiengViet ? "Quân Đỏ" : "Red Pieces"));
+    rSide.setString(toUtf8(Loc::tr(UiText::RED_PIECES)));
     rSide.setFillColor(isRedTurn ? sf::Color(255, 180, 170) : sf::Color(180, 150, 140));
     rSide.setPosition(px + 84.0f, py + 88.0f);
     window.draw(rSide);
@@ -4029,7 +3934,7 @@ void GameManager::veThanhBenTrai() {
     timerLbl.setFont(fontBold);
     timerLbl.setCharacterSize(12);
     timerLbl.setStyle(sf::Text::Bold);
-    timerLbl.setString(toUtf8(tiengViet ? "THỜI GIAN:" : "TIME:"));
+    timerLbl.setString(toUtf8(Loc::tr(UiText::TIME)));
     timerLbl.setFillColor(sf::Color(220, 195, 135));
     timerLbl.setPosition(timerSlotX + 12.0f, timerSlotY + 14.0f);
     window.draw(timerLbl);
@@ -4053,7 +3958,7 @@ void GameManager::veThanhBenTrai() {
     }
 
     // 3. Captured Pieces Tray for Red (displays Black pieces captured by Red)
-    std::string capTitleRed = tiengViet ? "QUÂN ĐÃ BẮT (ĐỎ)" : "CAPTURED PIECES (RED)";
+    std::string capTitleRed = Loc::tr(UiText::CAPTURED_PIECES_RED);
     veKhayQuanBiAn(px, 310.0f, pw, 140.0f, Mau::DEN, capTitleRed);
 
     // 4. Match Status Panel (the help/menu buttons sit below it at y=730)
@@ -4076,7 +3981,7 @@ void GameManager::veThanhBenTrai() {
     titleInfoShadow.setFont(fontBold);
     titleInfoShadow.setCharacterSize(14);
     titleInfoShadow.setStyle(sf::Text::Bold);
-    titleInfoShadow.setString(toUtf8(tiengViet ? "THÔNG TIN TRẬN ĐẤU" : "MATCH INFO"));
+    titleInfoShadow.setString(toUtf8(Loc::tr(UiText::MATCH_INFO)));
     titleInfoShadow.setFillColor(sf::Color(0, 0, 0, 140));
     sf::FloatRect tib = titleInfoShadow.getLocalBounds();
     titleInfoShadow.setOrigin(std::round(tib.left + tib.width / 2.0f), std::round(tib.top));
@@ -4095,26 +4000,26 @@ void GameManager::veThanhBenTrai() {
 
     // Calculate match stats
     std::string sMode = (cheDoChoi == CheDoChoi::HAI_NGUOI)
-        ? (tiengViet ? "2 Người (PvP)" : "2 Players (PvP)")
-        : (tiengViet ? "Đấu Máy (AI)" : "vs Computer (AI)");
+        ? (Loc::tr(UiText::T_2_PLAYERS_PVP))
+        : (Loc::tr(UiText::VS_COMPUTER_AI));
     int currentRound = static_cast<int>(banCo.getLichSuNuocDi().size() / 2) + 1;
     std::string sRound = std::to_string(currentRound);
     std::string sTurn = isRedTurn
-        ? (tiengViet ? "Bên Đỏ" : "Red Side")
-        : (tiengViet ? "Bên Đen" : "Black Side");
+        ? (Loc::tr(UiText::RED_SIDE))
+        : (Loc::tr(UiText::BLACK_SIDE));
     sf::Color turnColor = isRedTurn ? sf::Color(245, 120, 110) : sf::Color(135, 185, 245);
 
     bool inCheck = banCo.kiemTraChieuTuong();
     std::string sStatus;
     sf::Color statusColor;
     if (banCo.isHoaDoLapLai()) {
-        sStatus = tiengViet ? "Hòa (Lặp 3 nước)" : "Draw (Repetition)";
+        sStatus = Loc::tr(UiText::DRAW_REPETITION);
         statusColor = sf::Color(255, 205, 90);
     } else if (inCheck) {
-        sStatus = tiengViet ? "CHIẾU TƯỚNG!" : "CHECK!";
+        sStatus = Loc::tr(UiText::CHECK_2);
         statusColor = sf::Color(255, 75, 75);
     } else {
-        sStatus = tiengViet ? "Bình thường" : "Normal";
+        sStatus = Loc::tr(UiText::NORMAL);
         statusColor = sf::Color(145, 215, 145);
     }
 
@@ -4132,11 +4037,11 @@ void GameManager::veThanhBenTrai() {
         sf::Color valColor;
     };
     std::vector<InfoRow> rows = {
-        { tiengViet ? "Chế độ:" : "Mode:", sMode, sf::Color(255, 230, 140) },
-        { tiengViet ? "Hiệp đấu:" : "Round:", sRound, sf::Color(255, 230, 140) },
-        { tiengViet ? "Lượt đi:" : "Turn:", sTurn, turnColor },
-        { tiengViet ? "Tình trạng:" : "Status:", sStatus, statusColor },
-        { tiengViet ? "Đã bắt:" : "Captured:", (tiengViet ? "Đỏ " : "Red ") + std::to_string(redCap) + (tiengViet ? " | Đen " : " | Black ") + std::to_string(blackCap), sf::Color(255, 230, 140) }
+        { Loc::tr(UiText::MODE), sMode, sf::Color(255, 230, 140) },
+        { Loc::tr(UiText::ROUND), sRound, sf::Color(255, 230, 140) },
+        { Loc::tr(UiText::TURN), sTurn, turnColor },
+        { Loc::tr(UiText::STATUS), sStatus, statusColor },
+        { Loc::tr(UiText::CAPTURED), (Loc::tr(UiText::RED_2)) + std::to_string(redCap) + (Loc::tr(UiText::BLACK_2)) + std::to_string(blackCap), sf::Color(255, 230, 140) }
     };
 
     float rowY = infoY + 44.0f;
@@ -4264,7 +4169,7 @@ void GameManager::veKhayQuanBiAn(float x, float y, float w, float h, Mau mauQuan
         noCap.setFont(fontBold);
         noCap.setCharacterSize(14);
         noCap.setStyle(sf::Text::Bold);
-        noCap.setString(toUtf8(Loc::getLanguage() == Language::TIENG_VIET ? "Chưa có quân bị bắt" : "No captured pieces"));
+        noCap.setString(toUtf8(Loc::tr(UiText::NO_CAPTURED_PIECES)));
         noCap.setFillColor(sf::Color(190, 165, 125));
         sf::FloatRect ncb = noCap.getLocalBounds();
         noCap.setOrigin(std::round(ncb.left + ncb.width / 2.0f), std::round(ncb.top + ncb.height / 2.0f));
@@ -4338,7 +4243,7 @@ void GameManager::veThanhBenPhai() {
     bSide.setFont(fontBold);
     bSide.setCharacterSize(12);
     bSide.setStyle(sf::Text::Bold);
-    bSide.setString(toUtf8(tiengViet ? "Quân Đen" : "Black Pieces"));
+    bSide.setString(toUtf8(Loc::tr(UiText::BLACK_PIECES)));
     bSide.setFillColor(isBlackTurn ? sf::Color(170, 210, 255) : sf::Color(140, 165, 195));
     bSide.setPosition(px + 84.0f, py + 88.0f);
     window.draw(bSide);
@@ -4354,7 +4259,7 @@ void GameManager::veThanhBenPhai() {
     timerLbl.setFont(fontBold);
     timerLbl.setCharacterSize(12);
     timerLbl.setStyle(sf::Text::Bold);
-    timerLbl.setString(toUtf8(tiengViet ? "THỜI GIAN:" : "TIME:"));
+    timerLbl.setString(toUtf8(Loc::tr(UiText::TIME)));
     timerLbl.setFillColor(sf::Color(220, 195, 135));
     timerLbl.setPosition(timerSlotX + 12.0f, timerSlotY + 14.0f);
     window.draw(timerLbl);
@@ -4378,7 +4283,7 @@ void GameManager::veThanhBenPhai() {
     }
 
     // 3. Captured Pieces Tray for Black (displays Red pieces captured by Black)
-    std::string capTitleBlack = tiengViet ? "QUÂN ĐÃ BẮT (ĐEN)" : "CAPTURED PIECES (BLACK)";
+    std::string capTitleBlack = Loc::tr(UiText::CAPTURED_PIECES_BLACK);
     veKhayQuanBiAn(px, 310.0f, pw, 140.0f, Mau::DO, capTitleBlack);
 
     // 4. Move History Box (KỲ PHỔ)
@@ -4401,7 +4306,7 @@ void GameManager::veThanhBenPhai() {
     titleHistShadow.setFont(fontBold);
     titleHistShadow.setCharacterSize(14);
     titleHistShadow.setStyle(sf::Text::Bold);
-    titleHistShadow.setString(toUtf8(tiengViet ? "KỲ PHỔ" : "MOVE HISTORY"));
+    titleHistShadow.setString(toUtf8(Loc::tr(UiText::MOVE_HISTORY)));
     titleHistShadow.setFillColor(sf::Color(0, 0, 0, 140));
     sf::FloatRect thb = titleHistShadow.getLocalBounds();
     titleHistShadow.setOrigin(std::round(thb.left + thb.width / 2.0f), std::round(thb.top));
@@ -4450,7 +4355,7 @@ void GameManager::veThanhBenPhai() {
         hCol1.setFont(fontBold);
         hCol1.setCharacterSize(13);
         hCol1.setStyle(sf::Text::Bold);
-        hCol1.setString(toUtf8(tiengViet ? "Bên Đỏ" : "Red"));
+        hCol1.setString(toUtf8(Loc::tr(UiText::RED_3)));
         hCol1.setFillColor(sf::Color(255, 145, 135));
         hCol1.setPosition(col1X, headerY);
         window.draw(hCol1);
@@ -4459,7 +4364,7 @@ void GameManager::veThanhBenPhai() {
         hCol2.setFont(fontBold);
         hCol2.setCharacterSize(13);
         hCol2.setStyle(sf::Text::Bold);
-        hCol2.setString(toUtf8(tiengViet ? "Bên Đen" : "Black"));
+        hCol2.setString(toUtf8(Loc::tr(UiText::BLACK_3)));
         hCol2.setFillColor(sf::Color(155, 205, 255));
         hCol2.setPosition(col2X, headerY);
         window.draw(hCol2);
@@ -4562,9 +4467,7 @@ void GameManager::veBannerXemBanCo() {
     t.setFont(f);
     t.setCharacterSize(14);
     t.setStyle(sf::Text::Bold);
-    t.setString(toUtf8(tiengViet
-        ? "ĐANG XEM BÀN CỜ - NHẤP CHUỘT HOẶC NHẤN PHÍM BẤT KỲ / ESC ĐỂ MỞ LẠI BẢNG TỔNG KẾT"
-        : "VIEWING BOARD - CLICK ANYWHERE OR PRESS ANY KEY / ESC TO RE-OPEN MATCH REPORT"));
+    t.setString(toUtf8(Loc::tr(UiText::VIEWING_BOARD_CLICK_ANYWHERE_OR_PRESS)));
     t.setFillColor(sf::Color(255, 235, 140));
     sf::FloatRect tb = t.getLocalBounds();
     t.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
@@ -4618,9 +4521,9 @@ void GameManager::vePopupKetThuc() {
 
     std::string winnerSideStr;
     if (winner == Mau::DO) {
-        winnerSideStr = tiengViet ? "BÊN ĐỎ" : "RED SIDE";
+        winnerSideStr = Loc::tr(UiText::RED_SIDE_2);
     } else if (winner == Mau::DEN) {
-        winnerSideStr = tiengViet ? "BÊN ĐEN" : "BLACK SIDE";
+        winnerSideStr = Loc::tr(UiText::BLACK_SIDE_2);
     }
 
     if (outcome == MatchOutcome::WIN) {
@@ -4628,24 +4531,22 @@ void GameManager::vePopupKetThuc() {
             borderColor = sf::Color(255, 120, 100);
             badgeBgColor = sf::Color(140, 30, 25, 235);
             titleColor = sf::Color(255, 230, 130);
-            badgeStr = tiengViet ? "CHIẾN THẮNG: BÊN ĐỎ" : "VICTORY: RED SIDE";
+            badgeStr = Loc::tr(UiText::VICTORY_RED_SIDE);
         } else if (winner == Mau::DEN) {
             borderColor = sf::Color(90, 160, 255);
             badgeBgColor = sf::Color(25, 45, 95, 235);
             titleColor = sf::Color(255, 230, 140);
-            badgeStr = tiengViet ? "CHIẾN THẮNG: BÊN ĐEN" : "VICTORY: BLACK SIDE";
+            badgeStr = Loc::tr(UiText::VICTORY_BLACK_SIDE);
         } else {
             borderColor = sf::Color(225, 185, 60);
             badgeBgColor = sf::Color(32, 95, 55, 230);
             titleColor = sf::Color(255, 225, 95);
-            badgeStr = tiengViet ? "CHIẾN THẮNG QUANG VINH" : "GLORIOUS VICTORY";
+            badgeStr = Loc::tr(UiText::GLORIOUS_VICTORY);
         }
 
         if (cheDoChoi == CheDoChoi::VOI_MAY) {
             if (loaiKetThuc == KetThucLyDo::HET_GIO) {
-                subHeaderStr = tiengViet
-                    ? "Đối thủ AI đã hết thời gian! Bạn giành chiến thắng!"
-                    : "The AI ran out of time! You win!";
+                subHeaderStr = Loc::tr(UiText::THE_AI_RAN_OUT_OF_TIME_YOU_WIN);
             } else {
                 subHeaderStr = tiengViet
                     ? ("Chúc mừng! " + winnerSideStr + " đã xuất sắc chiến thắng AI!")
@@ -4653,37 +4554,29 @@ void GameManager::vePopupKetThuc() {
             }
         } else if (cheDoChoi == CheDoChoi::HAI_NGUOI) {
             std::string tenThang = (winner == Mau::DO) ? tenNguoiChoiDo : tenNguoiChoiDen;
-            subHeaderStr = winnerSideStr + " - " + tenThang + (tiengViet ? " ĐÃ GIÀNH CHIẾN THẮNG!" : " HAS WON THE MATCH!");
+            subHeaderStr = winnerSideStr + " - " + tenThang + (Loc::tr(UiText::HAS_WON_THE_MATCH));
         } else {
             std::string tenThang = (winner == Mau::DO) ? tenNguoiChoiDo : tenNguoiChoiDen;
-            subHeaderStr = winnerSideStr + " (" + tenThang + ")" + (tiengViet ? " thắng thế trong trận diễn tập!" : " won the simulation!");
+            subHeaderStr = winnerSideStr + " (" + tenThang + ")" + (Loc::tr(UiText::WON_THE_SIMULATION));
         }
     } else if (outcome == MatchOutcome::LOSE) {
         borderColor = sf::Color(215, 55, 45);          // Đỏ chu sa thẫm
         badgeBgColor = sf::Color(105, 25, 20, 230);     // Đỏ ruby sẫm
         titleColor = sf::Color(255, 110, 100);         // Đỏ tươi nổi bật
-        badgeStr = tiengViet ? "THẤT BẠI TIẾC NUỐI" : "DEFEAT";
+        badgeStr = Loc::tr(UiText::DEFEAT);
         if (loaiKetThuc == KetThucLyDo::DAU_HANG) {
-            subHeaderStr = tiengViet
-                ? "Bạn đã xin đầu hàng ván đấu này. Hãy thử lại ở ván mới!"
-                : "You resigned this match. Try again in a new game!";
+            subHeaderStr = Loc::tr(UiText::YOU_RESIGNED_THIS_MATCH_TRY_AGAIN_IN_A);
         } else if (loaiKetThuc == KetThucLyDo::HET_GIO) {
-            subHeaderStr = tiengViet
-                ? "Bạn đã hết thời gian suy nghĩ. Hãy thử lại ở ván mới!"
-                : "You ran out of time. Try again in a new game!";
+            subHeaderStr = Loc::tr(UiText::YOU_RAN_OUT_OF_TIME_TRY_AGAIN_IN_A_NEW);
         } else {
-            subHeaderStr = tiengViet
-                ? "Trí Tuệ Nhân Tạo đã giành thế trận áp đảo. Hãy thử lại để phục thù!"
-                : "The AI has claimed victory this round. Play again to fight back!";
+            subHeaderStr = Loc::tr(UiText::THE_AI_HAS_CLAIMED_VICTORY_THIS_ROUND);
         }
     } else { // DRAW
         borderColor = sf::Color(140, 175, 215);        // Xanh lam bạc trang nhã
         badgeBgColor = sf::Color(45, 60, 85, 230);      // Lam sẫm
         titleColor = sf::Color(255, 230, 140);         // Vàng nhạt match Match Paused
-        badgeStr = tiengViet ? "BẤT PHÂN THẮNG BẠI" : "HONORABLE DRAW";
-        subHeaderStr = tiengViet
-            ? "Cục diện cân bằng tuyệt đối, hai bên cùng ký biên bản hòa kỳ!"
-            : "Equal strength displayed! The game concluded in a noble draw!";
+        badgeStr = Loc::tr(UiText::HONORABLE_DRAW);
+        subHeaderStr = Loc::tr(UiText::EQUAL_STRENGTH_DISPLAYED_THE_GAME);
     }
 
     // 3. Khung hộp thông báo chính
@@ -4719,7 +4612,7 @@ void GameManager::vePopupKetThuc() {
     sHeader.setFont(fBodyBold);
     sHeader.setCharacterSize(15);
     sHeader.setStyle(sf::Text::Bold);
-    sHeader.setString(toUtf8(tiengViet ? "--- TỔNG KẾT VÁN ĐẤU ---" : "--- MATCH REPORT ---"));
+    sHeader.setString(toUtf8(Loc::tr(UiText::MATCH_REPORT)));
     sHeader.setFillColor(sf::Color(230, 195, 125));
     sf::FloatRect shb = sHeader.getLocalBounds();
     sHeader.setOrigin(shb.left + shb.width / 2.0f, shb.top + shb.height / 2.0f);
@@ -4742,11 +4635,11 @@ void GameManager::vePopupKetThuc() {
     };
 
     std::string modeStr;
-    if (cheDoChoi == CheDoChoi::HAI_NGUOI) modeStr = tiengViet ? "Đấu hai người (PvP)" : "Two Players (PvP)";
-    else if (cheDoChoi == CheDoChoi::VOI_MAY) modeStr = tiengViet ? "Đấu với máy (PvAI)" : "Play vs AI (PvAI)";
-    else modeStr = tiengViet ? "Mô phỏng tự động (Demo)" : "Auto Simulation (Demo)";
+    if (cheDoChoi == CheDoChoi::HAI_NGUOI) modeStr = Loc::tr(UiText::TWO_PLAYERS_PVP);
+    else if (cheDoChoi == CheDoChoi::VOI_MAY) modeStr = Loc::tr(UiText::PLAY_VS_AI_PVAI);
+    else modeStr = Loc::tr(UiText::AUTO_SIMULATION_DEMO);
 
-    std::string reasonStr = lyDoKetThuc.empty() ? (tiengViet ? "Chiếu bí đối phương" : "Checkmate") : lyDoKetThuc;
+    std::string reasonStr = lyDoKetThuc.empty() ? (Loc::tr(UiText::CHECKMATE_3)) : lyDoKetThuc;
     size_t movesCount = banCo.getLichSuNuocDi().size();
     size_t roundsCount = (movesCount + 1) / 2;
 
@@ -4759,25 +4652,25 @@ void GameManager::vePopupKetThuc() {
     std::string winnerVal;
     sf::Color winnerValCol;
     if (winner == Mau::DO) {
-        winnerVal = (tiengViet ? "BÊN ĐỎ (" : "RED SIDE (") + tenNguoiChoiDo + ")";
+        winnerVal = (Loc::tr(UiText::RED_SIDE_3)) + tenNguoiChoiDo + ")";
         winnerValCol = sf::Color(255, 120, 100);
     } else if (winner == Mau::DEN) {
-        winnerVal = (tiengViet ? "BÊN ĐEN (" : "BLACK SIDE (") + tenNguoiChoiDen + ")";
+        winnerVal = (Loc::tr(UiText::BLACK_SIDE_3)) + tenNguoiChoiDen + ")";
         winnerValCol = sf::Color(120, 180, 255);
     } else {
-        winnerVal = tiengViet ? "Hòa cờ" : "Draw";
+        winnerVal = Loc::tr(UiText::DRAW);
         winnerValCol = sf::Color(255, 230, 140);
     }
 
     std::vector<StatRow> rows = {
-        { tiengViet ? "Bên chiến thắng:" : "Winner Side:", winnerVal, winnerValCol },
-        { tiengViet ? "Chế độ chơi:" : "Game Mode:", modeStr, sf::Color(255, 230, 140) },
-        { tiengViet ? "Nguyên nhân kết thúc:" : "Outcome Reason:", reasonStr, sf::Color(255, 195, 100) },
-        { tiengViet ? "Tổng số nước đi:" : "Total Moves:",
-          std::to_string(movesCount) + (tiengViet ? " nước (" : " moves (") + std::to_string(roundsCount) + (tiengViet ? " hiệp)" : " rounds)"),
+        { Loc::tr(UiText::WINNER_SIDE), winnerVal, winnerValCol },
+        { Loc::tr(UiText::GAME_MODE), modeStr, sf::Color(255, 230, 140) },
+        { Loc::tr(UiText::OUTCOME_REASON), reasonStr, sf::Color(255, 195, 100) },
+        { Loc::tr(UiText::TOTAL_MOVES),
+          std::to_string(movesCount) + (Loc::tr(UiText::MOVES)) + std::to_string(roundsCount) + (Loc::tr(UiText::ROUNDS)),
           sf::Color(255, 230, 140) },
-        { tiengViet ? "Thời gian bên Đỏ còn:" : "Red Remaining Time:", formatTime(thoiGianConDo), sf::Color(255, 130, 120) },
-        { tiengViet ? "Thời gian bên Đen còn:" : "Black Remaining Time:", formatTime(thoiGianConDen), sf::Color(135, 190, 255) }
+        { Loc::tr(UiText::RED_REMAINING_TIME), formatTime(thoiGianConDo), sf::Color(255, 130, 120) },
+        { Loc::tr(UiText::BLACK_REMAINING_TIME), formatTime(thoiGianConDen), sf::Color(135, 190, 255) }
     };
 
     float curRowY = statY + 33.0f;
@@ -4821,8 +4714,7 @@ void GameManager::vePopupKetThuc() {
     tHint.setFont(fBodyBold);
     tHint.setCharacterSize(14);
     tHint.setStyle(sf::Text::Bold);
-    tHint.setString(toUtf8(tiengViet ? "Enter: Chơi lại  |  V: Xem bàn cờ  |  ESC: Về Menu chính"
-                                     : "Enter: Play Again  |  V: View Board  |  ESC: Main Menu"));
+    tHint.setString(toUtf8(Loc::tr(UiText::ENTER_PLAY_AGAIN_V_VIEW_BOARD_ESC_MAIN)));
     tHint.setFillColor(sf::Color(235, 210, 155));
     sf::FloatRect hb = tHint.getLocalBounds();
     tHint.setOrigin(hb.left + hb.width / 2.0f, hb.top + hb.height / 2.0f);
@@ -4950,15 +4842,15 @@ void GameManager::veMenuPopUpInGame() {
             isRed ? TQ::CINNABAR : TQ::INDIGO_TEXT, fcx, sealY - 1.0f);
 
     int moveCount = static_cast<int>(banCo.getLichSuNuocDi().size() + 1);
-    drawText(toUtf8(isRed ? (tiengViet ? "BÊN ĐỎ ĐI" : "RED MOVES") : (tiengViet ? "BÊN ĐEN ĐI" : "BLACK MOVES")),
+    drawText(toUtf8(isRed ? (Loc::tr(UiText::RED_MOVES)) : (Loc::tr(UiText::BLACK_MOVES))),
              fBold, 12, TQ::IVORY, fcx, sealY + 38.0f, 0, true);
-    drawText(toUtf8((tiengViet ? "Nước thứ " : "Move ") + std::to_string(moveCount)),
+    drawText(toUtf8((Loc::tr(UiText::MOVE_2)) + std::to_string(moveCount)),
              fBold, 12, TQ::withAlpha(TQ::SILK, 210), fcx, sealY + 58.0f, 0, false);
 
     // 3. Cột lệnh: tiêu đề + đường kẻ đồng
-    drawText(toUtf8(tiengViet ? "TẠM DỪNG TRẬN ĐẤU" : "MATCH PAUSED"), fBold, 22, TQ::GOLD,
+    drawText(toUtf8(Loc::tr(UiText::MATCH_PAUSED)), fBold, 22, TQ::GOLD,
              COL_X, Y + 42.0f, -1, true);
-    drawText(toUtf8(tiengViet ? "Hưu chiến — chủ tướng hạ quân lệnh" : "Ceasefire — the general gives orders"),
+    drawText(toUtf8(Loc::tr(UiText::CEASEFIRE_THE_GENERAL_GIVES_ORDERS)),
              fBold, 13, TQ::MUTED, COL_X, Y + 70.0f, -1, false);
     TQ::fillRect(window, COL_X, Y + 86.0f, COL_W, 1.0f, TQ::BRONZE_DIM);
     TQ::fillRect(window, COL_X, Y + 85.0f, 48.0f, 3.0f, TQ::BRONZE);
@@ -4983,7 +4875,7 @@ void GameManager::veMenuPopUpInGame() {
     }
 
     // 5. Gợi ý cuối
-    drawText(toUtf8(tiengViet ? "ESC hoặc bấm ra ngoài để tiếp tục" : "ESC or click outside to resume"),
+    drawText(toUtf8(Loc::tr(UiText::ESC_OR_CLICK_OUTSIDE_TO_RESUME)),
              fBold, 12, TQ::withAlpha(TQ::MUTED, 220), COL_X + COL_W / 2.0f, Y + H - 26.0f, 0, false);
 }
 
@@ -5181,25 +5073,25 @@ void GameManager::khoiTaoPlaySetupButtons() {
     sf::Font& fBold = getMenuFont(tiengViet, true);
 
     auto getTimerLabel = [this, tiengViet]() -> std::string {
-        if (thoiGianVanDau == 0.0f) return tiengViet ? "Không Giới Hạn" : "Unlimited";
-        if (thoiGianVanDau == 300.0f) return tiengViet ? "5 Phút / Ván" : "5 Mins / Side";
-        if (thoiGianVanDau == 600.0f) return tiengViet ? "10 Phút / Ván" : "10 Mins / Side";
-        if (thoiGianVanDau == 900.0f) return tiengViet ? "15 Phút / Ván" : "15 Mins / Side";
-        return tiengViet ? "30 Phút / Ván" : "30 Mins / Side";
+        if (thoiGianVanDau == 0.0f) return Loc::tr(UiText::UNLIMITED);
+        if (thoiGianVanDau == 300.0f) return Loc::tr(UiText::T_5_MINS_SIDE);
+        if (thoiGianVanDau == 600.0f) return Loc::tr(UiText::T_10_MINS_SIDE);
+        if (thoiGianVanDau == 900.0f) return Loc::tr(UiText::T_15_MINS_SIDE);
+        return Loc::tr(UiText::T_30_MINS_SIDE);
     };
 
     auto getBoardThemeLabel = [this, tiengViet]() -> std::string {
-        if (boardTheme == BoardTheme::IMPERIAL_JADE) return tiengViet ? "Ngọc Bích" : "Imperial Jade";
-        if (boardTheme == BoardTheme::MIDNIGHT_INK) return tiengViet ? "Mực Đêm" : "Midnight Ink";
-        if (boardTheme == BoardTheme::WARM_BAMBOO) return tiengViet ? "Trúc Ấm" : "Warm Bamboo";
-        return tiengViet ? "Gỗ Cổ Điển" : "Classic Wood";
+        if (boardTheme == BoardTheme::IMPERIAL_JADE) return Loc::tr(UiText::IMPERIAL_JADE);
+        if (boardTheme == BoardTheme::MIDNIGHT_INK) return Loc::tr(UiText::MIDNIGHT_INK);
+        if (boardTheme == BoardTheme::WARM_BAMBOO) return Loc::tr(UiText::WARM_BAMBOO);
+        return Loc::tr(UiText::CLASSIC_WOOD);
     };
 
     auto getPieceStyleLabel = [this, tiengViet]() -> std::string {
-        if (pieceStyle == PieceStyle::VIETNAMESE) return tiengViet ? "Việt Hóa" : "Vietnamese";
-        if (pieceStyle == PieceStyle::SHORT_CODE) return tiengViet ? "Ký Hiệu" : "Short Code";
-        if (pieceStyle == PieceStyle::INTERNATIONAL) return tiengViet ? "Quốc Tế" : "International";
-        return tiengViet ? "Truyền Thống" : "Traditional";
+        if (pieceStyle == PieceStyle::VIETNAMESE) return Loc::tr(UiText::VIETNAMESE_2);
+        if (pieceStyle == PieceStyle::SHORT_CODE) return Loc::tr(UiText::SHORT_CODE);
+        if (pieceStyle == PieceStyle::INTERNATIONAL) return Loc::tr(UiText::INTERNATIONAL);
+        return Loc::tr(UiText::TRADITIONAL);
     };
 
     auto addCycle = [&](float x, float y, float valWidth, const std::string& valText,
@@ -5271,9 +5163,9 @@ void GameManager::khoiTaoPlaySetupButtons() {
 
         // Right Card (AI Opponent):
         auto getDiffLabel = [this, tiengViet]() -> std::string {
-            if (aiDifficulty == DoKho::DE) return tiengViet ? "Dễ" : "Easy";
-            if (aiDifficulty == DoKho::TRUNG_BINH) return tiengViet ? "Trung Bình" : "Medium";
-            return tiengViet ? "Khó" : "Hard";
+            if (aiDifficulty == DoKho::DE) return Loc::tr(UiText::EASY);
+            if (aiDifficulty == DoKho::TRUNG_BINH) return Loc::tr(UiText::MEDIUM);
+            return Loc::tr(UiText::HARD);
         };
         addCycle(card2X + ctrlOffsetX, cardY + 48.0f, topCycleValW, getDiffLabel(),
             [this]() {
@@ -5291,9 +5183,9 @@ void GameManager::khoiTaoPlaySetupButtons() {
                 khoiTaoPlaySetupButtons();
             });
 
-        std::string aiSideStr = (aiFirstChoice == 0) ? (tiengViet ? "Bên Đen (Hậu)" : "Black (2nd)")
-                             : ((aiFirstChoice == 1) ? (tiengViet ? "Bên Đỏ (Tiên)" : "Red (1st)")
-                                                     : (tiengViet ? "Ngẫu Nhiên" : "Random"));
+        std::string aiSideStr = (aiFirstChoice == 0) ? (Loc::tr(UiText::BLACK_2ND))
+                             : ((aiFirstChoice == 1) ? (Loc::tr(UiText::RED_1ST))
+                                                     : (Loc::tr(UiText::RANDOM)));
         addCycle(card2X + ctrlOffsetX, cardY + 98.0f, topCycleValW, aiSideStr,
             [this]() {
                 soundManager.play(SoundType::CLICK);
@@ -5334,7 +5226,7 @@ void GameManager::khoiTaoPlaySetupButtons() {
         });
 
     // Row 2: Rules
-    addCycle(leftOptX, 470.0f, leftOptValW, tiengViet ? "Luật Cơ Bản" : "Standard Rules",
+    addCycle(leftOptX, 470.0f, leftOptValW, Loc::tr(UiText::STANDARD_RULES),
         [this]() { soundManager.play(SoundType::CLICK); },
         [this]() { soundManager.play(SoundType::CLICK); });
 
@@ -5372,7 +5264,7 @@ void GameManager::khoiTaoPlaySetupButtons() {
     const float nextBtnX = 1058.0f - btmBtnW; // 898.0f, symmetrically balanced with Back button at 142.0f
 
     auto backBtn = std::make_unique<Button>(142.0f, btmY, btmBtnW, btmH,
-        tiengViet ? "Quay lại" : "Back", fBold, [this]() {
+        Loc::tr(UiText::BACK), fBold, [this]() {
         soundManager.play(SoundType::CLICK);
         trangThai = TrangThai::TITLE_SCREEN;
         titleSubMenu = TitleSubMenu::MODE_SELECT;
@@ -5390,12 +5282,12 @@ void GameManager::khoiTaoPlaySetupButtons() {
 
     if (playSetupMode == 1) {
         auto nextBtn = std::make_unique<Button>(nextBtnX, btmY, btmBtnW, btmH,
-            tiengViet ? "Tiếp theo" : "Next", fBold, [this, trimStr, tiengViet]() {
+            Loc::tr(UiText::NEXT), fBold, [this, trimStr, tiengViet]() {
             soundManager.play(SoundType::CLICK);
             std::string n1 = trimStr(inputP1Name->getValue());
             std::string n2 = trimStr(inputP2Name->getValue());
-            if (n1.empty()) n1 = tiengViet ? "Người chơi 1" : "Player 1";
-            if (n2.empty()) n2 = tiengViet ? "Người chơi 2" : "Player 2";
+            if (n1.empty()) n1 = Loc::tr(UiText::PLAYER_1);
+            if (n2.empty()) n2 = Loc::tr(UiText::PLAYER_2);
             if (n1 == n2) {
                 n1 += " (1)";
                 n2 += " (2)";
@@ -5413,13 +5305,13 @@ void GameManager::khoiTaoPlaySetupButtons() {
     } else {
         bool needsRoll = (aiFirstChoice == 2);
         std::string actLabel = needsRoll
-            ? (tiengViet ? "Tiếp theo" : "Next")
-            : (tiengViet ? "Vào trận đấu" : "Start Match");
+            ? (Loc::tr(UiText::NEXT))
+            : (Loc::tr(UiText::START_MATCH));
 
         auto actBtn = std::make_unique<Button>(nextBtnX, btmY, btmBtnW, btmH, actLabel, fBold, [this, trimStr, tiengViet, needsRoll]() {
             soundManager.play(SoundType::CLICK);
             std::string n = trimStr(inputAiPlayerName->getValue());
-            if (n.empty()) n = tiengViet ? "Người chơi" : "Player";
+            if (n.empty()) n = Loc::tr(UiText::PLAYER);
             inputAiPlayerName->setValue(n);
 
             cheDoChoi = CheDoChoi::VOI_MAY;
@@ -5437,8 +5329,7 @@ void GameManager::khoiTaoPlaySetupButtons() {
 }
 
 void GameManager::vePieceStylePreview(sf::RenderWindow& win, float x, float y, float w, float h) {
-    auto& assets = getMenuAssets();
-    sf::Font& fBold = assets.fontBoldLoaded ? assets.fontBold : fontBold;
+    sf::Font& fBold = getMenuFont(true, true);
     bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
 
     sf::RectangleShape box(sf::Vector2f(w, h));
@@ -5528,10 +5419,10 @@ void GameManager::vePieceStylePreview(sf::RenderWindow& win, float x, float y, f
     sf::Text nameLbl;
     nameLbl.setFont(fBold);
     std::string styleName;
-    if (pieceStyle == PieceStyle::REALISTIC_WOOD) styleName = vi ? "Gỗ Truyền Thống" : "Classic Wood";
-    else if (pieceStyle == PieceStyle::VIETNAMESE) styleName = vi ? "Việt Hóa" : "Vietnamese";
-    else if (pieceStyle == PieceStyle::SHORT_CODE) styleName = vi ? "Ký Hiệu Rút Gọn" : "Short Code";
-    else styleName = vi ? "Quốc Tế" : "International";
+    if (pieceStyle == PieceStyle::REALISTIC_WOOD) styleName = Loc::tr(UiText::CLASSIC_WOOD_2);
+    else if (pieceStyle == PieceStyle::VIETNAMESE) styleName = Loc::tr(UiText::VIETNAMESE_2);
+    else if (pieceStyle == PieceStyle::SHORT_CODE) styleName = Loc::tr(UiText::SHORT_CODE_2);
+    else styleName = Loc::tr(UiText::INTERNATIONAL);
 
     nameLbl.setString(toUtf8(styleName));
     nameLbl.setCharacterSize(13);
@@ -5544,8 +5435,7 @@ void GameManager::vePieceStylePreview(sf::RenderWindow& win, float x, float y, f
 }
 
 void GameManager::veBoardThemePreview(sf::RenderWindow& win, float x, float y, float w, float h) {
-    auto& assets = getMenuAssets();
-    sf::Font& fBold = assets.fontBoldLoaded ? assets.fontBold : fontBold;
+    sf::Font& fBold = getMenuFont(true, true);
     bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
 
     sf::RectangleShape box(sf::Vector2f(w, h));
@@ -5670,7 +5560,7 @@ void GameManager::veBoardThemePreview(sf::RenderWindow& win, float x, float y, f
     riverText.setFont(fBold);
     riverText.setCharacterSize(10);
     riverText.setStyle(sf::Text::Bold);
-    riverText.setString(toUtf8(vi ? "— SỞ HÀ • HÁN GIỚI —" : "— CHU RIVER • HAN BORDER —"));
+    riverText.setString(toUtf8(Loc::tr(UiText::CHU_RIVER_HAN_BORDER)));
     riverText.setFillColor(riverCol);
     sf::FloatRect rtb = riverText.getLocalBounds();
     riverText.setOrigin(std::round(rtb.left + rtb.width / 2.0f), std::round(rtb.top + rtb.height / 2.0f));
@@ -5696,9 +5586,8 @@ void GameManager::veBoardThemePreview(sf::RenderWindow& win, float x, float y, f
 }
 
 void GameManager::vePlaySetup() {
-    auto& assets = getMenuAssets();
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
-    sf::Font& fBold = assets.fontBoldLoaded ? assets.fontBold : fontBold;
+    sf::Font& fBold = getMenuFont(true, true);
 
     // 1. Fullscreen Dim Backdrop over High-Res Landscape
     FantasyUI::get().drawFullDimOverlay(window, sf::Color(10, 8, 12, 175));
@@ -5763,7 +5652,7 @@ void GameManager::vePlaySetup() {
         t1.setFont(fBold);
         t1.setCharacterSize(15);
         t1.setStyle(sf::Text::Bold);
-        t1.setString(toUtf8(tiengViet ? "NGƯỜI CHƠI 1" : "PLAYER 1"));
+        t1.setString(toUtf8(Loc::tr(UiText::PLAYER_1_2)));
         t1.setFillColor(sf::Color(255, 230, 224));
         sf::FloatRect tb = t1.getLocalBounds();
         t1.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
@@ -5773,7 +5662,7 @@ void GameManager::vePlaySetup() {
         // Name
         sf::Text lName1;
         lName1.setFont(fBold);
-        lName1.setString(toUtf8(tiengViet ? "TÊN:" : "NAME:"));
+        lName1.setString(toUtf8(Loc::tr(UiText::NAME)));
         lName1.setCharacterSize(13);
         lName1.setStyle(sf::Text::Bold);
         lName1.setFillColor(sf::Color(255, 235, 165));
@@ -5787,7 +5676,7 @@ void GameManager::vePlaySetup() {
         // Role / Side
         sf::Text lRole1;
         lRole1.setFont(fBold);
-        lRole1.setString(toUtf8(tiengViet ? "NHÂN VẬT:" : "HERO:"));
+        lRole1.setString(toUtf8(Loc::tr(UiText::HERO)));
         lRole1.setCharacterSize(13);
         lRole1.setStyle(sf::Text::Bold);
         lRole1.setFillColor(sf::Color(255, 235, 165));
@@ -5815,7 +5704,7 @@ void GameManager::vePlaySetup() {
         t2.setFont(fBold);
         t2.setCharacterSize(15);
         t2.setStyle(sf::Text::Bold);
-        t2.setString(toUtf8(tiengViet ? "NGƯỜI CHƠI 2" : "PLAYER 2"));
+        t2.setString(toUtf8(Loc::tr(UiText::PLAYER_2_2)));
         t2.setFillColor(sf::Color(215, 235, 255));
         tb = t2.getLocalBounds();
         t2.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
@@ -5824,7 +5713,7 @@ void GameManager::vePlaySetup() {
 
         sf::Text lName2;
         lName2.setFont(fBold);
-        lName2.setString(toUtf8(tiengViet ? "TÊN:" : "NAME:"));
+        lName2.setString(toUtf8(Loc::tr(UiText::NAME)));
         lName2.setCharacterSize(13);
         lName2.setStyle(sf::Text::Bold);
         lName2.setFillColor(sf::Color(255, 235, 165));
@@ -5837,7 +5726,7 @@ void GameManager::vePlaySetup() {
 
         sf::Text lRole2;
         lRole2.setFont(fBold);
-        lRole2.setString(toUtf8(tiengViet ? "NHÂN VẬT:" : "HERO:"));
+        lRole2.setString(toUtf8(Loc::tr(UiText::HERO)));
         lRole2.setCharacterSize(13);
         lRole2.setStyle(sf::Text::Bold);
         lRole2.setFillColor(sf::Color(255, 235, 165));
@@ -5866,7 +5755,7 @@ void GameManager::vePlaySetup() {
         t1.setFont(fBold);
         t1.setCharacterSize(15);
         t1.setStyle(sf::Text::Bold);
-        t1.setString(toUtf8(tiengViet ? "KỲ THỦ (NGƯỜI CHƠI)" : "HUMAN PLAYER"));
+        t1.setString(toUtf8(Loc::tr(UiText::HUMAN_PLAYER)));
         t1.setFillColor(sf::Color(255, 230, 224));
         sf::FloatRect tb = t1.getLocalBounds();
         t1.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
@@ -5875,7 +5764,7 @@ void GameManager::vePlaySetup() {
 
         sf::Text lName1;
         lName1.setFont(fBold);
-        lName1.setString(toUtf8(tiengViet ? "TÊN:" : "NAME:"));
+        lName1.setString(toUtf8(Loc::tr(UiText::NAME)));
         lName1.setCharacterSize(13);
         lName1.setStyle(sf::Text::Bold);
         lName1.setFillColor(sf::Color(255, 235, 165));
@@ -5888,7 +5777,7 @@ void GameManager::vePlaySetup() {
 
         sf::Text lRole1;
         lRole1.setFont(fBold);
-        lRole1.setString(toUtf8(tiengViet ? "NHÂN VẬT:" : "HERO:"));
+        lRole1.setString(toUtf8(Loc::tr(UiText::HERO)));
         lRole1.setCharacterSize(13);
         lRole1.setStyle(sf::Text::Bold);
         lRole1.setFillColor(sf::Color(255, 235, 165));
@@ -5915,7 +5804,7 @@ void GameManager::vePlaySetup() {
         t2.setFont(fBold);
         t2.setCharacterSize(15);
         t2.setStyle(sf::Text::Bold);
-        t2.setString(toUtf8(tiengViet ? "ĐỐI THỦ MÁY (AI ENGINE)" : "AI OPPONENT"));
+        t2.setString(toUtf8(Loc::tr(UiText::AI_OPPONENT)));
         t2.setFillColor(sf::Color(215, 235, 255));
         tb = t2.getLocalBounds();
         t2.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
@@ -5924,7 +5813,7 @@ void GameManager::vePlaySetup() {
 
         sf::Text lDiff;
         lDiff.setFont(fBold);
-        lDiff.setString(toUtf8(tiengViet ? "ĐỘ KHÓ:" : "DIFF:"));
+        lDiff.setString(toUtf8(Loc::tr(UiText::DIFF)));
         lDiff.setCharacterSize(13);
         lDiff.setStyle(sf::Text::Bold);
         lDiff.setFillColor(sf::Color(255, 235, 165));
@@ -5935,7 +5824,7 @@ void GameManager::vePlaySetup() {
 
         sf::Text lFirst;
         lFirst.setFont(fBold);
-        lFirst.setString(toUtf8(tiengViet ? "CẦM QUÂN:" : "SIDE:"));
+        lFirst.setString(toUtf8(Loc::tr(UiText::SIDE)));
         lFirst.setCharacterSize(13);
         lFirst.setStyle(sf::Text::Bold);
         lFirst.setFillColor(sf::Color(255, 235, 165));
@@ -5969,7 +5858,7 @@ void GameManager::vePlaySetup() {
     rTitle.setFont(fBold);
     rTitle.setCharacterSize(15);
     rTitle.setStyle(sf::Text::Bold);
-    rTitle.setString(toUtf8(tiengViet ? "TÙY CHỌN TRẬN ĐẤU" : "MATCH SETTINGS"));
+    rTitle.setString(toUtf8(Loc::tr(UiText::MATCH_SETTINGS)));
     rTitle.setFillColor(sf::Color(255, 225, 120));
     rTitle.setPosition(secX + 16.0f, secY + 12.0f);
     window.draw(rTitle);
@@ -5993,10 +5882,10 @@ void GameManager::vePlaySetup() {
         window.draw(th);
     };
 
-    drawHeaderAt(leftOptX + 2.0f, 344.0f, tiengViet ? "THỜI GIAN MỖI BÊN:" : "TIME PER SIDE:");
-    drawHeaderAt(leftOptX + 2.0f, 444.0f, tiengViet ? "LUẬT CHƠI:" : "MATCH RULES:");
-    drawHeaderAt(col3X + 6.0f, colHeaderY, tiengViet ? "CHỦ ĐỀ BÀN CỜ:" : "BOARD THEME:");
-    drawHeaderAt(col4X + 6.0f, colHeaderY, tiengViet ? "KIỂU QUÂN CỜ:" : "PIECE STYLE:");
+    drawHeaderAt(leftOptX + 2.0f, 344.0f, Loc::tr(UiText::TIME_PER_SIDE));
+    drawHeaderAt(leftOptX + 2.0f, 444.0f, Loc::tr(UiText::MATCH_RULES));
+    drawHeaderAt(col3X + 6.0f, colHeaderY, Loc::tr(UiText::BOARD_THEME));
+    drawHeaderAt(col4X + 6.0f, colHeaderY, Loc::tr(UiText::PIECE_STYLE));
 
     const float boxY = secY + 104.0f; // 388.0f
     const float boxH = 180.0f;
@@ -6015,9 +5904,7 @@ void GameManager::vePlaySetup() {
     // 5. Minimalist Footer Prompt
     sf::Text footer;
     footer.setFont(fBold);
-    footer.setString(toUtf8(tiengViet
-        ? "Enter / Phím Space: Tiếp tục  •  ESC: Quay lại menu"
-        : "Enter / Space: Continue  •  ESC: Back to menu"));
+    footer.setString(toUtf8(Loc::tr(UiText::ENTER_SPACE_CONTINUE_ESC_BACK_TO_MENU)));
     footer.setCharacterSize(13);
     footer.setStyle(sf::Text::Bold);
     footer.setFillColor(sf::Color(210, 185, 135, 200));
@@ -6128,7 +6015,7 @@ void GameManager::veLoadMenu() {
             detDate.setFont(fontBold);
             detDate.setCharacterSize(14);
             detDate.setStyle(sf::Text::Bold);
-            detDate.setString(toUtf8((tiengViet ? "Thời gian: " : "Saved on: ") + info.thoiGian));
+            detDate.setString(toUtf8((Loc::tr(UiText::SAVED_ON)) + info.thoiGian));
             detDate.setFillColor(isSel ? sf::Color(80, 45, 25) : sf::Color(220, 195, 150));
             detDate.setPosition(535.0f, sy + 20.0f);
             window.draw(detDate);
@@ -6145,7 +6032,7 @@ void GameManager::veLoadMenu() {
             rName.setFont(fontBold);
             rName.setCharacterSize(15);
             rName.setStyle(sf::Text::Bold);
-            rName.setString(toUtf8((tiengViet ? "Đỏ: " : "Red: ") + info.tenDo));
+            rName.setString(toUtf8((Loc::tr(UiText::RED_4)) + info.tenDo));
             rName.setFillColor(isSel ? sf::Color(135, 25, 20) : sf::Color(255, 225, 135));
             rName.setPosition(200.0f, sy + 52.0f);
             window.draw(rName);
@@ -6161,7 +6048,7 @@ void GameManager::veLoadMenu() {
             bName.setFont(fontBold);
             bName.setCharacterSize(15);
             bName.setStyle(sf::Text::Bold);
-            bName.setString(toUtf8((tiengViet ? "Đen: " : "Black: ") + info.tenDen));
+            bName.setString(toUtf8((Loc::tr(UiText::BLACK_4)) + info.tenDen));
             bName.setFillColor(isSel ? sf::Color(25, 45, 80) : sf::Color(200, 225, 255));
             bName.setPosition(420.0f, sy + 52.0f);
             window.draw(bName);
@@ -6171,7 +6058,7 @@ void GameManager::veLoadMenu() {
             detStats.setFont(fontBold);
             detStats.setCharacterSize(14);
             detStats.setStyle(sf::Text::Bold);
-            std::string statsStr = (tiengViet ? "Đã đi: " : "Total Moves: ") + std::to_string(info.soNuoc) + (tiengViet ? " nước" : " moves");
+            std::string statsStr = (Loc::tr(UiText::TOTAL_MOVES_2)) + std::to_string(info.soNuoc) + (Loc::tr(UiText::MOVES_2));
             detStats.setString(toUtf8(statsStr));
             detStats.setFillColor(isSel ? sf::Color(90, 55, 30) : sf::Color(235, 210, 165));
             detStats.setPosition(180.0f, sy + 92.0f);
@@ -6191,8 +6078,8 @@ void GameManager::veLoadMenu() {
             turnTxt.setFont(fontBold);
             turnTxt.setCharacterSize(13);
             turnTxt.setStyle(sf::Text::Bold);
-            std::string turnLabel = isRedTurn ? (tiengViet ? "LƯỢT ĐI: BÊN ĐỎ" : "CURRENT: RED SIDE")
-                                              : (tiengViet ? "LƯỢT ĐI: BÊN ĐEN" : "CURRENT: BLACK SIDE");
+            std::string turnLabel = isRedTurn ? (Loc::tr(UiText::CURRENT_RED_SIDE))
+                                              : (Loc::tr(UiText::CURRENT_BLACK_SIDE));
             turnTxt.setString(toUtf8(turnLabel));
             turnTxt.setFillColor(sf::Color(255, 245, 205));
             sf::FloatRect tb = turnTxt.getLocalBounds();
@@ -6204,7 +6091,7 @@ void GameManager::veLoadMenu() {
             emp.setFont(fontBold);
             emp.setCharacterSize(16);
             emp.setStyle(sf::Text::Bold);
-            emp.setString(toUtf8(tiengViet ? "Ô Nhớ Trống  (Chưa có dữ liệu ván đấu)" : "Empty Save Slot  (No saved game data)"));
+            emp.setString(toUtf8(Loc::tr(UiText::EMPTY_SAVE_SLOT_NO_SAVED_GAME_DATA)));
             emp.setFillColor(isSel ? sf::Color(125, 80, 45) : sf::Color(170, 145, 115));
             emp.setPosition(180.0f, sy + 64.0f);
             window.draw(emp);
@@ -6217,10 +6104,9 @@ void GameManager::veLoadMenu() {
 void GameManager::veSettingsMenu() {
     namespace SL = SettingsLayout;
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
-    auto& mAssets = getMenuAssets();
     sf::Font& fTitle = tiengViet ? fontVnBold : fontEnBold;
-    sf::Font& f = mAssets.vnFontLoaded ? mAssets.vnFont : font;
-    sf::Font& fBold = mAssets.fontBoldLoaded ? mAssets.fontBold : fontBold;
+    sf::Font& f = getMenuFont(true, false);
+    sf::Font& fBold = getMenuFont(true, true);
 
     // Chữ một dòng (màu phẳng + bóng khối 1px). align: 0 trái, 1 giữa, 2 phải.
     auto drawLabel = [&](const std::string& s, sf::Font& fo, unsigned int size, sf::Color col,
@@ -6265,10 +6151,10 @@ void GameManager::veSettingsMenu() {
     static const wchar_t* kTabSeal[4] = { L"音", L"弈", L"語", L"鍵" };
     const int activeIdx = static_cast<int>(activeSettingsTab);
     auto tabName = [&](int i) -> std::string {
-        if (i == 0) return tiengViet ? "ÂM THANH" : "SOUND";
-        if (i == 1) return tiengViet ? "LỐI CHƠI" : "GAMEPLAY";
-        if (i == 2) return tiengViet ? "NGÔN NGỮ" : "LANGUAGE";
-        return tiengViet ? "ĐIỀU KHIỂN" : "CONTROLS";
+        if (i == 0) return Loc::tr(UiText::SOUND);
+        if (i == 1) return Loc::tr(UiText::GAMEPLAY);
+        if (i == 2) return Loc::tr(UiText::LANGUAGE);
+        return Loc::tr(UiText::CONTROLS);
     };
     // Chữ thu nhỏ cho vừa bề rộng
     auto fitLabel = [&](const std::string& s, sf::Font& fo, unsigned size, sf::Color col,
@@ -6288,7 +6174,7 @@ void GameManager::veSettingsMenu() {
         const unsigned gs = static_cast<unsigned>(std::round(lerpVal(50.0f, 40.0f, t)));
         float below = veCoHieuDoc(flag, L"設", L"定", "THIẾT", "LẬP", gs);
         const float fcx = flag.left + flag.width / 2.0f;
-        fitLabel(tiengViet ? "THIẾT LẬP" : "SETTINGS", fTitle, 13, TQ::IVORY, fcx, below + 20.0f, 1, flag.width - 14.0f);
+        fitLabel(Loc::tr(UiText::SETTINGS_2), fTitle, 13, TQ::IVORY, fcx, below + 20.0f, 1, flag.width - 14.0f);
         if (t >= 0.5f) {
             // Ấn tròn chữ Hán của mục đang mở
             const float sealY = below + 66.0f;
@@ -6317,13 +6203,13 @@ void GameManager::veSettingsMenu() {
 
     // Tiêu đề cột
     if (t < 0.5f) {
-        drawLabel(tiengViet ? "CHỌN MỤC THIẾT LẬP" : "SELECT CATEGORY", fTitle, 21, TQ::GOLD, g.colX, panelY + 42.0f, 0);
-        drawLabel(tiengViet ? "Quân sư bày mưu, chỉnh lại quân trướng" : "The strategist adjusts the camp",
+        drawLabel(Loc::tr(UiText::SELECT_CATEGORY), fTitle, 21, TQ::GOLD, g.colX, panelY + 42.0f, 0);
+        drawLabel(Loc::tr(UiText::THE_STRATEGIST_ADJUSTS_THE_CAMP),
                   fBold, 13, TQ::MUTED, g.colX, panelY + 70.0f, 0);
         TQ::fillRect(window, g.colX, panelY + 86.0f, g.colW, 1.0f, TQ::BRONZE_DIM);
         TQ::fillRect(window, g.colX, panelY + 85.0f, 48.0f, 3.0f, TQ::BRONZE);
     } else {
-        drawLabel(tiengViet ? "DANH MỤC" : "CATEGORIES", fTitle, 16, TQ::GOLD, g.colX + g.colW / 2.0f, panelY + 34.0f, 1);
+        drawLabel(Loc::tr(UiText::CATEGORIES), fTitle, 16, TQ::GOLD, g.colX + g.colW / 2.0f, panelY + 34.0f, 1);
         TQ::fillRect(window, g.colX, panelY + 52.0f, g.colW, 1.0f, TQ::BRONZE_DIM);
         TQ::fillRect(window, g.colX + g.colW / 2.0f - 24.0f, panelY + 51.0f, 48.0f, 3.0f, TQ::BRONZE);
     }
@@ -6368,7 +6254,7 @@ void GameManager::veSettingsMenu() {
 
     if (t < 0.3f && settingsCloseBtn) {
         settingsCloseBtn->draw(window);
-        drawLabel(tiengViet ? "ESC / Đóng: Quay lại  •  Phím 1-4 hoặc nhấp: Chọn mục" : "ESC / Close: Back  •  Keys 1-4 or click: Select tab",
+        drawLabel(Loc::tr(UiText::ESC_CLOSE_BACK_KEYS_1_4_OR_CLICK_SELECT),
                   f, 12, TQ::MUTED, panelX + panelW / 2.0f, panelY + panelH + 20.0f, 1);
     }
     if (t > 0.7f && settingsCollapseBtn) settingsCollapseBtn->draw(window);
@@ -6387,22 +6273,21 @@ void GameManager::veSettingsMenu() {
 
     // Dải tiêu đề
     std::string headText;
-    if (activeSettingsTab == SettingsTab::SOUND) headText = tiengViet ? "HỆ THỐNG ÂM THANH" : "AUDIO";
-    else if (activeSettingsTab == SettingsTab::GAMEPLAY) headText = tiengViet ? "LỐI CHƠI & HIỂN THỊ" : "GAMEPLAY & DISPLAY";
-    else if (activeSettingsTab == SettingsTab::LANGUAGE) headText = tiengViet ? "TÙY CHỌN NGÔN NGỮ" : "LANGUAGE";
-    else headText = tiengViet ? "THIẾT LẬP ĐIỀU KHIỂN" : "KEYBOARD & CONTROLS";
+    if (activeSettingsTab == SettingsTab::SOUND) headText = Loc::tr(UiText::AUDIO);
+    else if (activeSettingsTab == SettingsTab::GAMEPLAY) headText = Loc::tr(UiText::GAMEPLAY_DISPLAY);
+    else if (activeSettingsTab == SettingsTab::LANGUAGE) headText = Loc::tr(UiText::LANGUAGE_2);
+    else headText = Loc::tr(UiText::KEYBOARD_CONTROLS);
     TQ::bannerStrip(window, sf::FloatRect(cx, 103.0f, SL::CW, 40.0f), TQ::CINNABAR_LO);
     drawLabel(headText, fTitle, 18, TQ::GOLD, rightPanelX + rightW / 2.0f, 123.0f, 1);
 
     if (activeSettingsTab == SettingsTab::SOUND) {
         Slider* sliders[3] = { sliderMaster.get(), sliderSfx.get(), sliderBgm.get() };
-        const char* labelsVi[3] = { "ÂM LƯỢNG TỔNG", "HIỆU ỨNG (SFX)", "NHẠC NỀN (BGM)" };
-        const char* labelsEn[3] = { "MASTER VOLUME", "SOUND EFFECTS (SFX)", "MUSIC (BGM)" };
+        const UiText labels[3] = { UiText::AUDIO_MASTER_VOLUME, UiText::AUDIO_SFX_VOLUME, UiText::AUDIO_BGM_VOLUME };
         bool chanOn[3] = { true, soundManager.getSfxBat(), soundManager.getBgmBat() };
         for (int i = 0; i < 3; ++i) {
             float cy = SL::audioCardY(i);
             drawCard(sf::FloatRect(cx, cy, SL::CW, SL::AUDIO_H), false);
-            drawLabel(tiengViet ? labelsVi[i] : labelsEn[i], fBold, 15,
+            drawLabel(Loc::tr(labels[i]), fBold, 15,
                       chanOn[i] ? TQ::IVORY : TQ::MUTED, cx + 20.0f, cy + 22.0f, 0);
             int pct = sliders[i] ? static_cast<int>(std::round(sliders[i]->getValue())) : 0;
             std::string pctStr = std::to_string(pct) + "%";
@@ -6415,25 +6300,25 @@ void GameManager::veSettingsMenu() {
         // Thẻ nghe thử
         float sy = SL::SB_Y;
         drawCard(sf::FloatRect(cx, sy, SL::CW, SL::SB_H), false);
-        drawLabel(tiengViet ? "NGHE THỬ ÂM THANH" : "SOUND TEST", fBold, 15, TQ::IVORY, cx + 20.0f, sy + 24.0f, 0);
+        drawLabel(Loc::tr(UiText::SOUND_TEST), fBold, 15, TQ::IVORY, cx + 20.0f, sy + 24.0f, 0);
         for (auto& btn : soundboardButtons) btn->draw(window);
 
     } else if (activeSettingsTab == SettingsTab::GAMEPLAY) {
-        drawLabel(tiengViet ? "QUY TẮC & ĐỐI THỦ AI" : "RULES & AI", fBold, 14, TQ::GOLD,
+        drawLabel(Loc::tr(UiText::RULES_AI), fBold, 14, TQ::GOLD,
                   SL::gpColX(0) + offX, SL::GP_HEAD_Y, 0);
-        drawLabel(tiengViet ? "HIỂN THỊ & GIAO DIỆN" : "DISPLAY & INTERFACE", fBold, 14, TQ::GOLD,
+        drawLabel(Loc::tr(UiText::DISPLAY_INTERFACE), fBold, 14, TQ::GOLD,
                   SL::gpColX(1) + offX, SL::GP_HEAD_Y, 0);
 
         // Thứ tự ô: cột 1 = [0] AI, [1] báo chiếu, [2] gợi ý; cột 2 = [4] tọa độ, [3] nước vừa đi, [5] hiển thị
         const int order[6] = { 0, 1, 2, 4, 3, 5 };
-        const char* namesVi[6] = { "Tốc độ AI", "Báo chiếu", "Gợi ý nước", "Nước vừa đi", "Tọa độ bàn", "Chế độ hiển thị" };
-        const char* namesEn[6] = { "AI pacing", "Check alarm", "Move hints", "Last move", "Coordinates", "Display mode" };
+        const UiText names[6] = { UiText::GP_AI_PACING, UiText::GP_CHECK_ALARM, UiText::GP_MOVE_HINTS,
+                                  UiText::GP_LAST_MOVE, UiText::GP_COORDINATES, UiText::GP_DISPLAY_MODE };
         for (int slot = 0; slot < 6; ++slot) {
             int idx = order[slot];
             float x = SL::gpColX(slot / 3) + offX;
             float y = SL::gpRowY(slot % 3);
             drawCard(sf::FloatRect(x, y, SL::GP_COL_W, SL::GP_H), false);
-            drawLabel(tiengViet ? namesVi[idx] : namesEn[idx], fBold, 14, TQ::IVORY,
+            drawLabel(Loc::tr(names[idx]), fBold, 14, TQ::IVORY,
                       x + 18.0f, y + SL::GP_H / 2.0f, 0);
         }
         for (auto& btn : settingsGameplayButtons) btn->draw(window);
@@ -6441,17 +6326,11 @@ void GameManager::veSettingsMenu() {
         // Thẻ hướng dẫn (tự xuống dòng)
         float gx = cx, gy = SL::GP_GUIDE_Y, gw = SL::CW, gh = SL::GP_GUIDE_H;
         drawCard(sf::FloatRect(gx, gy, gw, gh), false);
-        drawLabel(tiengViet ? "HƯỚNG DẪN" : "GUIDE", fBold, 14, TQ::GOLD, gx + 20.0f, gy + 22.0f, 0);
+        drawLabel(Loc::tr(UiText::GUIDE), fBold, 14, TQ::GOLD, gx + 20.0f, gy + 22.0f, 0);
         TQ::fillRect(window, gx + 20.0f, gy + 38.0f, gw - 40.0f, 1.0f, TQ::BRONZE_DIM);
 
-        std::vector<std::string> gpBullets = tiengViet ? std::vector<std::string>{
-            "• Hiển thị: chuyển toàn màn hình / cửa sổ, bật hệ tọa độ 1-9 & A-J.",
-            "• Trợ giúp: gợi ý nước đi hợp lệ, đánh dấu nước vừa đi và âm báo chiếu.",
-            "• Tốc độ AI: máy suy nghĩ tự nhiên hoặc đi ngay lập tức."
-        } : std::vector<std::string>{
-            "• Display: switch fullscreen / windowed, toggle 1-9 & A-J coordinates.",
-            "• Assists: valid move dots, last move marker and check alarm sound.",
-            "• AI pacing: natural thinking time or instant replies."
+        const std::vector<std::string> gpBullets = {
+            Loc::tr(UiText::GP_GUIDE_DISPLAY), Loc::tr(UiText::GP_GUIDE_ASSISTS), Loc::tr(UiText::GP_GUIDE_AI)
         };
         const float maxTextW = gw - 40.0f;
         const unsigned int descCharSize = 13;
@@ -6510,26 +6389,25 @@ void GameManager::veSettingsMenu() {
                          cards[i].current ? TQ::CINNABAR_LO : TQ::INK);
             TQ::strokeRect(window, badge.left, badge.top, badge.width, badge.height, 1.0f,
                            cards[i].current ? TQ::GOLD : TQ::BRONZE_DIM);
-            std::string status = cards[i].current ? (tiengViet ? "ĐANG DÙNG" : "IN USE")
-                                                  : (tiengViet ? "NHẤN ĐỂ CHỌN" : "CLICK TO SELECT");
+            std::string status = cards[i].current ? (Loc::tr(UiText::IN_USE))
+                                                  : (Loc::tr(UiText::CLICK_TO_SELECT));
             drawLabel(status, fBold, 14, cards[i].current ? TQ::GOLD : TQ::MUTED,
                       badge.left + badge.width / 2.0f, badge.top + badge.height / 2.0f, 1);
         }
-        drawLabel(tiengViet ? "Nhấp vào một thẻ để đổi ngôn ngữ giao diện ngay lập tức."
-                            : "Click a card to switch the interface language immediately.",
+        drawLabel(Loc::tr(UiText::CLICK_A_CARD_TO_SWITCH_THE_INTERFACE),
                   fBold, 14, TQ::MUTED, rightPanelX + rightW / 2.0f, SL::LANG_Y + SL::LANG_H + 34.0f, 1);
 
     } else if (activeSettingsTab == SettingsTab::CONTROLS) {
         // Thẻ bộ phím sẵn có
         drawCard(sf::FloatRect(cx, SL::CT_PRE_Y, SL::CW, SL::CT_PRE_H), false);
-        drawLabel(tiengViet ? "BỘ PHÍM SẴN CÓ" : "QUICK PRESETS", fBold, 15, TQ::IVORY,
+        drawLabel(Loc::tr(UiText::QUICK_PRESETS), fBold, 15, TQ::IVORY,
                   cx + 20.0f, SL::CT_PRE_Y + SL::CT_PRE_H / 2.0f, 0);
 
         // Thẻ tùy biến phím
         drawCard(sf::FloatRect(cx, SL::CT_KEY_Y, SL::CW, SL::CT_KEY_H), false);
-        drawLabel(tiengViet ? "TÙY BIẾN PHÍM BẤM" : "KEY BINDINGS", fBold, 15, TQ::IVORY,
+        drawLabel(Loc::tr(UiText::KEY_BINDINGS), fBold, 15, TQ::IVORY,
                   cx + 20.0f, SL::CT_KEY_Y + 22.0f, 0);
-        drawLabel(tiengViet ? "Nhấp vào một ô để đổi phím" : "Click a slot to rebind", fBold, 13, TQ::MUTED,
+        drawLabel(Loc::tr(UiText::CLICK_A_SLOT_TO_REBIND), fBold, 13, TQ::MUTED,
                   cx + SL::CW - 20.0f, SL::CT_KEY_Y + 22.0f, 2);
 
         for (auto& btn : settingsControlButtons) btn->draw(window);
@@ -6540,20 +6418,18 @@ void GameManager::veSettingsMenu() {
             TQ::fillRect(window, info.left, info.top, info.width, info.height, TQ::CINNABAR);
             TQ::strokeRect(window, info.left, info.top, info.width, info.height, 2.0f, TQ::GOLD);
             TQ::fretCorners(window, info.left + 3, info.top + 3, info.width - 6, info.height - 6, 4.0f, TQ::GOLD);
-            drawLabel(tiengViet ? "ĐANG CHỜ PHÍM MỚI..." : "PRESS A NEW KEY...", fTitle, 18,
+            drawLabel(Loc::tr(UiText::PRESS_A_NEW_KEY), fTitle, 18,
                       sf::Color(255, 244, 214), info.left + info.width / 2.0f, info.top + 34.0f, 1);
-            drawLabel(tiengViet ? "Nhấn ESC để hủy" : "Press ESC to cancel", fBold, 13, TQ::GOLD,
+            drawLabel(Loc::tr(UiText::PRESS_ESC_TO_CANCEL), fBold, 13, TQ::GOLD,
                       info.left + info.width / 2.0f, info.top + 64.0f, 1);
         } else {
             drawCard(info, false);
-            drawLabel(tiengViet ? "THAO TÁC & PHÍM TẮT" : "MOUSE & SHORTCUTS", fBold, 14, TQ::GOLD,
+            drawLabel(Loc::tr(UiText::MOUSE_SHORTCUTS), fBold, 14, TQ::GOLD,
                       info.left + 20.0f, info.top + 20.0f, 0);
             TQ::fillRect(window, info.left + 20.0f, info.top + 34.0f, info.width - 40.0f, 1.0f, TQ::BRONZE_DIM);
-            drawLabel(tiengViet ? "• Chuột trái: chọn quân và ô đến  •  Chuột phải: hủy chọn"
-                                : "• Left click: select piece and target  •  Right click: deselect",
+            drawLabel(Loc::tr(UiText::LEFT_CLICK_SELECT_PIECE_AND_TARGET),
                       fBold, 13, TQ::IVORY, info.left + 20.0f, info.top + 52.0f, 0);
-            drawLabel(tiengViet ? "• U: đi lại  •  ESC: hủy chọn / tạm dừng  •  Q: thoát nhanh"
-                                : "• U: undo  •  ESC: deselect / pause  •  Q: quick quit",
+            drawLabel(Loc::tr(UiText::U_UNDO_ESC_DESELECT_PAUSE_Q_QUICK_QUIT),
                       fBold, 13, TQ::IVORY, info.left + 20.0f, info.top + 74.0f, 0);
         }
     }
@@ -6582,7 +6458,7 @@ void GameManager::veIntroMenu() {
         TQ::hangingPlaque(window, sf::FloatRect(380.0f, 26.0f, 440.0f, 72.0f));
         sf::Text titleText;
         titleText.setFont(tiengViet ? fontVnBold : fontEnBold);
-        titleText.setString(toUtf8(tiengViet ? "THÔNG TIN & HƯỚNG DẪN" : "GAME INFO & RULES"));
+        titleText.setString(toUtf8(Loc::tr(UiText::GAME_INFO_RULES)));
         titleText.setCharacterSize(22);
         titleText.setStyle(sf::Text::Bold);
         sf::FloatRect tb = titleText.getLocalBounds();
@@ -6636,7 +6512,7 @@ void GameManager::veIntroMenu() {
 
     // 3. Left Symmetrical Column: OOP Project & Design Patterns
     FantasyUI::get().drawPanel(window, sf::FloatRect(col1X, colY, colW, colH), OrientalPanelStyle::PARCHMENT_SCROLL);
-    drawXuanColumnHeader(col1X + colW / 2.0f, 154.0f, tiengViet ? "ĐỒ ÁN OOP & THIẾT KẾ" : "OOP PROJECT & DESIGN", col1TextX, contentW);
+    drawXuanColumnHeader(col1X + colW / 2.0f, 154.0f, Loc::tr(UiText::OOP_PROJECT_DESIGN), col1TextX, contentW);
 
     std::string oopText = tiengViet
         ? "• TRƯỜNG ĐH KHOA HỌC TỰ NHIÊN (HCMUS)\n"
@@ -6680,7 +6556,7 @@ void GameManager::veIntroMenu() {
 
     // 4. Right Symmetrical Column: 7 Piece Rules & Controls
     FantasyUI::get().drawPanel(window, sf::FloatRect(col2X, colY, colW, colH), OrientalPanelStyle::PARCHMENT_SCROLL);
-    drawXuanColumnHeader(col2X + colW / 2.0f, 154.0f, tiengViet ? "LUẬT 7 QUÂN CỜ & ĐIỀU KHIỂN" : "7 PIECES RULES & CONTROLS", col2TextX, contentW);
+    drawXuanColumnHeader(col2X + colW / 2.0f, 154.0f, Loc::tr(UiText::T_7_PIECES_RULES_CONTROLS), col2TextX, contentW);
 
     std::string rulesText = tiengViet
         ? "1. XE: Đi ngang/dọc tùy ý; bị cản bởi quân cờ.\n"
@@ -6729,21 +6605,21 @@ void GameManager::veIntroMenu() {
 
 std::string GameManager::xacDinhLyDoNuocDiSai(std::shared_ptr<QuanCo> quan, int hMoi, int cMoi) {
     bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
-    if (!quan) return vi ? "Chưa chọn quân cờ nào!" : "No piece selected!";
+    if (!quan) return Loc::tr(UiText::NO_PIECE_SELECTED);
 
     if (!banCo.trongBanCo(hMoi, cMoi)) {
-        return vi ? "Ô nằm ngoài phạm vi bàn cờ!" : "Position outside board!";
+        return Loc::tr(UiText::POSITION_OUTSIDE_BOARD);
     }
 
     int h = quan->getHang();
     int c = quan->getCot();
     if (hMoi == h && cMoi == c) {
-        return vi ? "Quân cờ đang ở chính ô này!" : "Piece is already here!";
+        return Loc::tr(UiText::PIECE_IS_ALREADY_HERE);
     }
 
     auto quanDich = banCo.timQuan(hMoi, cMoi);
     if (quanDich && quanDich->getMau() == quan->getMau()) {
-        return vi ? "Không thể ăn quân của chính phe mình!" : "Cannot capture your own piece!";
+        return Loc::tr(UiText::CANNOT_CAPTURE_YOUR_OWN_PIECE);
     }
 
     int dh = std::abs(hMoi - h);
@@ -6753,117 +6629,94 @@ std::string GameManager::xacDinhLyDoNuocDiSai(std::shared_ptr<QuanCo> quan, int 
     // 1. Kiểm tra quy tắc di chuyển cơ bản của từng quân
     if (ten == "Ma") {
         if (!((dh == 2 && dc == 1) || (dh == 1 && dc == 2))) {
-            return vi ? "Mã phải đi chữ Nhật (2 ô dọc 1 ô ngang hoặc 2 ô ngang 1 ô dọc)!" 
-                      : "Knight must move in an L-shape (2 by 1)!";
+            return Loc::tr(UiText::KNIGHT_MUST_MOVE_IN_AN_L_SHAPE_2_BY_1);
         }
         int hangChan = (dh == 2) ? (h + (hMoi - h) / 2) : h;
         int cotChan = (dh == 2) ? c : (c + (cMoi - c) / 2);
         if (banCo.coQuanTai(hangChan, cotChan)) {
-            return vi ? "Mã bị cản chân! Có quân chặn tại điểm cản của Mã." 
-                      : "Knight's path is blocked by an adjacent piece!";
+            return Loc::tr(UiText::KNIGHT_S_PATH_IS_BLOCKED_BY_AN_ADJACENT);
         }
     }
     else if (ten == "Voi") {
         if (quan->getMau() == Mau::DO && hMoi < 5) {
-            return vi ? "Tượng không được phép qua sông sang phần sân đối phương!" 
-                      : "Elephant cannot cross the river!";
+            return Loc::tr(UiText::ELEPHANT_CANNOT_CROSS_THE_RIVER);
         }
         if (quan->getMau() == Mau::DEN && hMoi > 4) {
-            return vi ? "Tượng không được phép qua sông sang phần sân đối phương!" 
-                      : "Elephant cannot cross the river!";
+            return Loc::tr(UiText::ELEPHANT_CANNOT_CROSS_THE_RIVER);
         }
         if (!(dh == 2 && dc == 2)) {
-            return vi ? "Tượng phải đi đường chéo đúng 2 ô (chữ Điền)!" 
-                      : "Elephant must move diagonally 2 squares!";
+            return Loc::tr(UiText::ELEPHANT_MUST_MOVE_DIAGONALLY_2_SQUARES);
         }
         int hangChan = h + (hMoi - h) / 2;
         int cotChan = c + (cMoi - c) / 2;
         if (banCo.coQuanTai(hangChan, cotChan)) {
-            return vi ? "Tượng bị cản mắt! Có quân chặn giữa đường chéo." 
-                      : "Elephant's eye is blocked by a piece in the center!";
+            return Loc::tr(UiText::ELEPHANT_S_EYE_IS_BLOCKED_BY_A_PIECE_IN);
         }
     }
     else if (ten == "Si") {
         if (cMoi < 3 || cMoi > 5) {
-            return vi ? "Sĩ không được đi ra ngoài Cung Tướng!" 
-                      : "Advisor cannot leave the palace!";
+            return Loc::tr(UiText::ADVISOR_CANNOT_LEAVE_THE_PALACE);
         }
         if (quan->getMau() == Mau::DO && (hMoi < 7 || hMoi > 9)) {
-            return vi ? "Sĩ Đỏ chỉ được di chuyển trong Cung Tướng (hàng 7-9)!" 
-                      : "Red Advisor cannot leave the palace!";
+            return Loc::tr(UiText::RED_ADVISOR_CANNOT_LEAVE_THE_PALACE);
         }
         if (quan->getMau() == Mau::DEN && (hMoi < 0 || hMoi > 2)) {
-            return vi ? "Sĩ Đen chỉ được di chuyển trong Cung Tướng (hàng 0-2)!" 
-                      : "Black Advisor cannot leave the palace!";
+            return Loc::tr(UiText::BLACK_ADVISOR_CANNOT_LEAVE_THE_PALACE);
         }
         if (!(dh == 1 && dc == 1)) {
-            return vi ? "Sĩ chỉ được đi chéo đúng 1 ô trong Cung Tướng!" 
-                      : "Advisor only moves 1 diagonal step in palace!";
+            return Loc::tr(UiText::ADVISOR_ONLY_MOVES_1_DIAGONAL_STEP_IN);
         }
     }
     else if (ten == "Tuong") {
         if (cMoi < 3 || cMoi > 5) {
-            return vi ? "Tướng không được đi ra ngoài Cung Tướng!" 
-                      : "General cannot leave the palace!";
+            return Loc::tr(UiText::GENERAL_CANNOT_LEAVE_THE_PALACE);
         }
         if (quan->getMau() == Mau::DO && (hMoi < 7 || hMoi > 9)) {
-            return vi ? "Tướng Đỏ không được rời khỏi Cung Tướng!" 
-                      : "Red General cannot leave the palace!";
+            return Loc::tr(UiText::RED_GENERAL_CANNOT_LEAVE_THE_PALACE);
         }
         if (quan->getMau() == Mau::DEN && (hMoi < 0 || hMoi > 2)) {
-            return vi ? "Tướng Đen không được rời khỏi Cung Tướng!" 
-                      : "Black General cannot leave the palace!";
+            return Loc::tr(UiText::BLACK_GENERAL_CANNOT_LEAVE_THE_PALACE);
         }
         if (!((dh == 1 && dc == 0) || (dh == 0 && dc == 1))) {
-            return vi ? "Tướng chỉ được đi ngang hoặc dọc đúng 1 ô trong Cung!" 
-                      : "General moves 1 step horizontally or vertically!";
+            return Loc::tr(UiText::GENERAL_MOVES_1_STEP_HORIZONTALLY_OR);
         }
     }
     else if (ten == "Xe") {
         if (dh != 0 && dc != 0) {
-            return vi ? "Xe chỉ được di chuyển theo đường thẳng ngang hoặc dọc!" 
-                      : "Chariot must move in straight lines!";
+            return Loc::tr(UiText::CHARIOT_MUST_MOVE_IN_STRAIGHT_LINES);
         }
         if (banCo.demQuanTrenDuong(h, c, hMoi, cMoi) > 0) {
-            return vi ? "Xe bị chặn đường! Đường đi của Xe phải hoàn toàn thông suốt." 
-                      : "Chariot path is blocked by other pieces!";
+            return Loc::tr(UiText::CHARIOT_PATH_IS_BLOCKED_BY_OTHER_PIECES);
         }
     }
     else if (ten == "Phao") {
         if (dh != 0 && dc != 0) {
-            return vi ? "Pháo chỉ được di chuyển theo đường thẳng ngang hoặc dọc!" 
-                      : "Cannon must move in straight lines!";
+            return Loc::tr(UiText::CANNON_MUST_MOVE_IN_STRAIGHT_LINES);
         }
         int dem = banCo.demQuanTrenDuong(h, c, hMoi, cMoi);
         if (quanDich == nullptr) {
-            if (dem > 0) return vi ? "Pháo đi không ăn quân thì đường đi phải thông suốt!" 
-                                   : "Cannon cannot jump without capturing!";
+            if (dem > 0) return Loc::tr(UiText::CANNON_CANNOT_JUMP_WITHOUT_CAPTURING);
         } else {
-            if (dem != 1) return vi ? "Pháo muốn ăn quân đối phương phải có đúng 1 quân làm ngòi cản!" 
-                                    : "Cannon needs exactly 1 screen piece to capture!";
+            if (dem != 1) return Loc::tr(UiText::CANNON_NEEDS_EXACTLY_1_SCREEN_PIECE_TO);
         }
     }
     else if (ten == "Tot") {
         if (quan->getMau() == Mau::DO) {
-            if (hMoi > h) return vi ? "Tốt không bao giờ được đi lùi!" : "Soldier cannot move backwards!";
-            if (h >= 5 && dc != 0) return vi ? "Tốt chưa qua sông chỉ được tiến thẳng, không đi ngang!" 
-                                             : "Soldier cannot move sideways before crossing river!";
-            if (dh + dc != 1) return vi ? "Tốt chỉ được đi đúng 1 ô mỗi nước!" : "Soldier moves only 1 step!";
+            if (hMoi > h) return Loc::tr(UiText::SOLDIER_CANNOT_MOVE_BACKWARDS);
+            if (h >= 5 && dc != 0) return Loc::tr(UiText::SOLDIER_CANNOT_MOVE_SIDEWAYS_BEFORE);
+            if (dh + dc != 1) return Loc::tr(UiText::SOLDIER_MOVES_ONLY_1_STEP);
         } else {
-            if (hMoi < h) return vi ? "Tốt không bao giờ được đi lùi!" : "Soldier cannot move backwards!";
-            if (h <= 4 && dc != 0) return vi ? "Tốt chưa qua sông chỉ được tiến thẳng, không đi ngang!" 
-                                             : "Soldier cannot move sideways before crossing river!";
-            if (dh + dc != 1) return vi ? "Tốt chỉ được đi đúng 1 ô mỗi nước!" : "Soldier moves only 1 step!";
+            if (hMoi < h) return Loc::tr(UiText::SOLDIER_CANNOT_MOVE_BACKWARDS);
+            if (h <= 4 && dc != 0) return Loc::tr(UiText::SOLDIER_CANNOT_MOVE_SIDEWAYS_BEFORE);
+            if (dh + dc != 1) return Loc::tr(UiText::SOLDIER_MOVES_ONLY_1_STEP);
         }
     }
 
     // 2. Kiểm tra nước đi không bảo vệ được Tướng hoặc lộ mặt Tướng
     if (banCo.kiemTraChieuTuong() || banCo.kiemTraChieu(quan->getMau())) {
-        return vi ? "Tướng đang bị chiếu! Cần giải chiếu." 
-                  : "King is under check! Protect the King.";
+        return Loc::tr(UiText::KING_IS_UNDER_CHECK_PROTECT_THE_KING);
     }
-    return vi ? "Làm lộ mặt Tướng hoặc khiến Tướng bị chiếu!" 
-              : "Exposes King to check or flying generals!";
+    return Loc::tr(UiText::EXPOSES_KING_TO_CHECK_OR_FLYING_GENERALS);
 }
 
 void GameManager::veAvatarPortrait(sf::Vector2f center, float radius, int charIndex, Mau mau, bool activeGlow) {
@@ -6909,11 +6762,11 @@ void GameManager::veAvatarPortrait(sf::Vector2f center, float radius, int charIn
     } else {
         std::string sigil;
         switch (charIndex % 5) {
-            case 0: sigil = (Loc::getLanguage() == Language::TIENG_VIET) ? "TƯỚNG" : "GEN"; break;
-            case 1: sigil = (Loc::getLanguage() == Language::TIENG_VIET) ? "SƯ" : "STR"; break;
-            case 2: sigil = (Loc::getLanguage() == Language::TIENG_VIET) ? "VƯƠNG" : "GM"; break;
-            case 3: sigil = (Loc::getLanguage() == Language::TIENG_VIET) ? "HIỆP" : "KNT"; break;
-            case 4: default: sigil = (Loc::getLanguage() == Language::TIENG_VIET) ? "SINH" : "SCH"; break;
+            case 0: sigil = Loc::tr(UiText::GEN); break;
+            case 1: sigil = Loc::tr(UiText::STR); break;
+            case 2: sigil = Loc::tr(UiText::GM); break;
+            case 3: sigil = Loc::tr(UiText::KNT); break;
+            case 4: default: sigil = Loc::tr(UiText::SCH); break;
         }
         sf::Text txt;
         txt.setFont(fontBold);
@@ -6935,8 +6788,7 @@ void GameManager::khoiTaoRandomLuotScene() {
     rollAngle = 0.0f;   // after the draw: 0..1 progress of the lot rising out of the tube
     rollWinner = 0;
 
-    auto& assets = getMenuAssets();
-    sf::Font& fBold = assets.fontBoldLoaded ? assets.fontBold : fontBold;
+    sf::Font& fBold = getMenuFont(true, true);
 
     btnRoll = std::make_unique<Button>(
         460.0f, 640.0f, 280.0f, 52.0f,
@@ -7020,9 +6872,8 @@ void GameManager::capNhatRandomRoll(float dt) {
 void GameManager::veRandomLuot() {
     FantasyUI::get().drawFullDimOverlay(window, sf::Color(10, 8, 12, 165));
 
-    auto& assets = getMenuAssets();
     bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
-    sf::Font& fBold = assets.fontBoldLoaded ? assets.fontBold : fontBold;
+    sf::Font& fBold = getMenuFont(true, true);
     const bool hasHan = !fontHan.getInfo().family.empty();
     const float t = bannerPulseClock.getElapsedTime().asSeconds();
 
@@ -7071,14 +6922,14 @@ void GameManager::veRandomLuot() {
     int p1Char = 0, p2Char = 1;
     if (cheDoChoi == CheDoChoi::HAI_NGUOI) {
         p1Name = inputP1Name->getValue();
-        if (p1Name.empty()) p1Name = vi ? "Người chơi 1" : "Player 1";
+        if (p1Name.empty()) p1Name = Loc::tr(UiText::PLAYER_1);
         p1Char = p1CharIndex;
         p2Name = inputP2Name->getValue();
-        if (p2Name.empty()) p2Name = vi ? "Người chơi 2" : "Player 2";
+        if (p2Name.empty()) p2Name = Loc::tr(UiText::PLAYER_2);
         p2Char = p2CharIndex;
     } else {
         p1Name = inputAiPlayerName->getValue();
-        if (p1Name.empty()) p1Name = vi ? "Người chơi" : "Player";
+        if (p1Name.empty()) p1Name = Loc::tr(UiText::PLAYER);
         p1Char = aiPlayerCharIndex;
         p2Name = "AI (" + Loc::get((aiDifficulty == DoKho::DE) ? LocKey::DIFF_EASY
                  : ((aiDifficulty == DoKho::TRUNG_BINH) ? LocKey::DIFF_MED : LocKey::DIFF_HARD)) + ")";
@@ -7106,8 +6957,8 @@ void GameManager::veRandomLuot() {
         sf::Color stripCol = !known ? TQ::INK_RAISED : (isRed ? TQ::CINNABAR : TQ::INDIGO);
         TQ::bannerStrip(window, strip, stripCol, true);
         std::string stripText = !known ? label
-            : (isRed ? (vi ? "QUÂN ĐỎ · ĐI TRƯỚC" : "RED · MOVES FIRST")
-                     : (vi ? "QUÂN ĐEN · ĐI SAU" : "BLACK · MOVES SECOND"));
+            : (isRed ? (Loc::tr(UiText::RED_MOVES_FIRST))
+                     : (Loc::tr(UiText::BLACK_MOVES_SECOND)));
         drawText(toUtf8(stripText), fBold, 15, TQ::IVORY, cx, strip.top + strip.height / 2.0f, false, strip.width - 20.0f);
 
         // portrait
@@ -7133,7 +6984,7 @@ void GameManager::veRandomLuot() {
             TQ::strokeRect(window, sr.left, sr.top, sr.width, sr.height, 2.0f, winner ? TQ::GOLD : TQ::BRONZE);
             TQ::strokeRect(window, sr.left + 5.0f, sr.top + 5.0f, sr.width - 10.0f, sr.height - 10.0f, 1.0f,
                            TQ::withAlpha(TQ::IVORY, 150));
-            drawGlyph(showRed ? L"帥" : L"將", showRed ? (vi ? "ĐỎ" : "RED") : (vi ? "ĐEN" : "BLK"),
+            drawGlyph(showRed ? L"帥" : L"將", showRed ? (Loc::tr(UiText::RED_5)) : (Loc::tr(UiText::BLK)),
                       36, TQ::IVORY, sc.x, sc.y - 2.0f);
         } else {
             TQ::insetSlot(window, sf::FloatRect(sc.x - half, sc.y - half, half * 2.0f, half * 2.0f));
@@ -7142,7 +6993,7 @@ void GameManager::veRandomLuot() {
     };
 
     const std::string label1 = (cheDoChoi == CheDoChoi::HAI_NGUOI) ? Loc::get(LocKey::P1_LABEL) : Loc::get(LocKey::PLAYER_LABEL);
-    const std::string label2 = (cheDoChoi == CheDoChoi::HAI_NGUOI) ? Loc::get(LocKey::P2_LABEL) : std::string(vi ? "Máy (AI)" : "AI Engine");
+    const std::string label2 = (cheDoChoi == CheDoChoi::HAI_NGUOI) ? Loc::get(LocKey::P2_LABEL) : std::string(Loc::tr(UiText::AI_ENGINE));
     drawGeneralCard(sf::FloatRect(90.0f, 140.0f, 320.0f, 400.0f), true, label1, p1Name, p1Char, rollFinished && rollWinner == 0);
     drawGeneralCard(sf::FloatRect(790.0f, 140.0f, 320.0f, 400.0f), false, label2, p2Name, p2Char, rollFinished && rollWinner == 1);
 
@@ -7173,8 +7024,8 @@ void GameManager::veRandomLuot() {
         TQ::strokeRect(window, lot.left, lot.top, lot.width, lot.height, 2.0f, TQ::INK_TEXT);
         TQ::fillRect(window, lot.left + 2.0f, lot.top + 2.0f, lot.width - 4.0f, 14.0f, TQ::CINNABAR);
         TQ::strokeRect(window, lot.left + 6.0f, lot.top + 20.0f, lot.width - 12.0f, lot.height - 26.0f, 1.0f, TQ::SILK_LINE);
-        drawGlyph(L"先", vi ? "TIÊN" : "1ST", 44, TQ::CINNABAR, lot.left + lot.width / 2.0f, lot.top + 62.0f);
-        drawText(toUtf8(vi ? "TIÊN" : "FIRST"), fBold, 14, TQ::INK_TEXT, lot.left + lot.width / 2.0f, lot.top + 112.0f, false);
+        drawGlyph(L"先", Loc::tr(UiText::T_1ST), 44, TQ::CINNABAR, lot.left + lot.width / 2.0f, lot.top + 62.0f);
+        drawText(toUtf8(Loc::tr(UiText::FIRST)), fBold, 14, TQ::INK_TEXT, lot.left + lot.width / 2.0f, lot.top + 112.0f, false);
     }
 
     // rim, body, nodes, highlight stripe, base — all flat blocks
@@ -7193,7 +7044,7 @@ void GameManager::veRandomLuot() {
         sf::Vector2f sc(tubeX + tubeW / 2.0f, tubeTop + 62.0f);
         TQ::fillRect(window, sc.x - 17.0f, sc.y - 17.0f, 34.0f, 34.0f, TQ::CINNABAR);
         TQ::strokeRect(window, sc.x - 17.0f, sc.y - 17.0f, 34.0f, 34.0f, 1.0f, TQ::GOLD);
-        drawGlyph(L"令", vi ? "LỆNH" : "CMD", 24, TQ::IVORY, sc.x, sc.y - 2.0f);
+        drawGlyph(L"令", Loc::tr(UiText::CMD), 24, TQ::IVORY, sc.x, sc.y - 2.0f);
     }
 
     // 4. Result scroll under the tube
@@ -7201,12 +7052,12 @@ void GameManager::veRandomLuot() {
     TQ::silkPanel(window, scroll);
     std::string msg;
     if (isRandomRolling) {
-        msg = vi ? "Đang xóc ống thăm..." : "Shaking the lot tube...";
+        msg = Loc::tr(UiText::SHAKING_THE_LOT_TUBE);
     } else if (rollFinished) {
         const std::string& who = (rollWinner == 0) ? p1Name : p2Name;
-        msg = vi ? (who + " rút được thẻ Tiên!") : (who + " drew the First lot!");
+        msg = Loc::fmt(UiText::FMT_DREW_FIRST_LOT, { who });
     } else {
-        msg = vi ? "Bấm vào ống thăm để rút" : "Click the tube to draw";
+        msg = Loc::tr(UiText::CLICK_THE_TUBE_TO_DRAW);
     }
     drawText(toUtf8(msg), fBold, 16, TQ::INK_TEXT, scroll.left + scroll.width / 2.0f,
              scroll.top + scroll.height / 2.0f, false, scroll.width - 24.0f);
@@ -7239,19 +7090,19 @@ void GameManager::vePopupXinHoa() {
     FantasyUI::get().drawPanel(window, sf::FloatRect(dx, dy, dw, dh), FantasyPanelStyle::ORNATE_WOOD, sf::Color(140, 185, 230));
 
     // Ribbon Title
-    std::string titleStr = vi ? "ĐỀ NGHỊ HÒA CỜ" : "OFFER A DRAW";
+    std::string titleStr = Loc::tr(UiText::OFFER_A_DRAW);
     FantasyUI::get().drawRibbonTitle(window, dx + dw / 2.0f, dy + 18.0f, 320.0f, 42.0f,
                                      titleStr, fTitle, 16, sf::Color(215, 235, 255), sf::Color(130, 180, 230));
 
     // Content: who is asking
     std::string senderName = (nguoiXinHoa == Mau::DO) ? tenNguoiChoiDo : tenNguoiChoiDen;
-    std::string senderSide = (nguoiXinHoa == Mau::DO) ? (vi ? "Bên Đỏ" : "Red Side") : (vi ? "Bên Đen" : "Black Side");
+    std::string senderSide = (nguoiXinHoa == Mau::DO) ? (Loc::tr(UiText::RED_SIDE)) : (Loc::tr(UiText::BLACK_SIDE));
 
     sf::Text tMsg1;
     tMsg1.setFont(fBody);
     tMsg1.setCharacterSize(17);
     tMsg1.setStyle(sf::Text::Bold);
-    tMsg1.setString(toUtf8(senderName + " (" + senderSide + ") " + (vi ? "muốn cầu hòa ván cờ này." : "proposes an honorable draw.")));
+    tMsg1.setString(toUtf8(senderName + " (" + senderSide + ") " + (Loc::tr(UiText::PROPOSES_AN_HONORABLE_DRAW))));
     tMsg1.setFillColor(sf::Color(255, 240, 190));
     tMsg1.setOutlineThickness(0.8f);
     tMsg1.setOutlineColor(sf::Color(20, 15, 10, 220));
@@ -7264,7 +7115,7 @@ void GameManager::vePopupXinHoa() {
     tMsg2.setFont(fBody);
     tMsg2.setCharacterSize(18);
     tMsg2.setStyle(sf::Text::Bold);
-    tMsg2.setString(toUtf8(vi ? "Bạn có đồng ý kết thúc trận đấu với tỷ số hòa?" : "Do you agree to conclude this match as a draw?"));
+    tMsg2.setString(toUtf8(Loc::tr(UiText::DO_YOU_AGREE_TO_CONCLUDE_THIS_MATCH_AS)));
     tMsg2.setFillColor(sf::Color(255, 245, 215));
     tMsg2.setOutlineThickness(0.8f);
     tMsg2.setOutlineColor(sf::Color(20, 15, 10, 220));
@@ -7305,7 +7156,7 @@ void GameManager::vePopupNuocDiSai() {
     FantasyUI::get().drawPanel(window, sf::FloatRect(dx, dy, dw, dh), FantasyPanelStyle::ORNATE_WOOD, borderColor);
 
     // Ribbon Title
-    std::string titleStr = vi ? "NƯỚC ĐI KHÔNG HỢP LỆ" : "ILLEGAL MOVE";
+    std::string titleStr = Loc::tr(UiText::ILLEGAL_MOVE_2);
     FantasyUI::get().drawRibbonTitle(window, dx + dw / 2.0f, dy + 14.0f, 320.0f, 32.0f,
                                      titleStr, fTitle, 14, sf::Color(255, 230, 200, alpha), borderColor);
 
@@ -7468,111 +7319,90 @@ void GameManager::veDefeatParticles() {
     }
 }
 
-void GameManager::capNhatHoverTitleScreen(const sf::Vector2i& viTri) {
-    float mx = static_cast<float>(viTri.x);
-    float my = static_cast<float>(viTri.y);
-    titleBtnSettingsHovered = titleSettingsRect.contains(mx, my);
-    titleBtnSoundHovered    = titleSoundRect.contains(mx, my);
-    titleBtnInfoHovered     = titleInfoRect.contains(mx, my);
+void GameManager::chuyenTitleSubMenu(TitleSubMenu sub) {
+    titleSubMenu = sub;
+    titleMenuIndex = 0;
+}
 
-    if (titleSubMenu == TitleSubMenu::MAIN_START) {
-        titleBtnStartHovered = titleStartRect.contains(mx, my);
-        if (titleBtnStartHovered) titleMenuIndex = 0;
-    } else if (titleSubMenu == TitleSubMenu::PLAY_LOAD) {
-        titleBtnPlayHovered = titleBtnPlayRect.contains(mx, my);
-        titleBtnLoadHovered = titleBtnLoadRect.contains(mx, my);
-        titleBtnBackHovered = titleBtnBackRect.contains(mx, my);
-        if (titleBtnPlayHovered) titleMenuIndex = 0;
-        else if (titleBtnLoadHovered) titleMenuIndex = 1;
-        else if (titleBtnBackHovered) titleMenuIndex = 2;
-    } else if (titleSubMenu == TitleSubMenu::MODE_SELECT) {
-        titleBtnPvpHovered      = titleBtnPvpRect.contains(mx, my);
-        titleBtnPvaiHovered     = titleBtnPvaiRect.contains(mx, my);
-        titleBtnModeBackHovered = titleBtnModeBackRect.contains(mx, my);
-        if (titleBtnPvpHovered) titleMenuIndex = 0;
-        else if (titleBtnPvaiHovered) titleMenuIndex = 1;
-        else if (titleBtnModeBackHovered) titleMenuIndex = 2;
+void GameManager::khoiTaoTitleButtons() {
+    titleButtons.clear();
+    titleButtons.resize(static_cast<size_t>(TitleBtn::COUNT));
+    auto make = [this](TitleBtn id, std::function<void()> action) {
+        // Nhãn rỗng: chữ và ấn triện do veTitleScreen() vẽ; Button lo vị trí + hover + click.
+        titleButtons[static_cast<size_t>(id)] = std::make_unique<Button>(
+            0.0f, 0.0f, 0.0f, 0.0f, "", fontBold, [this, action]() {
+                soundManager.play(SoundType::CLICK);
+                action();
+            });
+    };
+
+    make(TitleBtn::START,     [this]() { chuyenTitleSubMenu(TitleSubMenu::PLAY_LOAD); });
+    make(TitleBtn::PLAY,      [this]() { chuyenTitleSubMenu(TitleSubMenu::MODE_SELECT); });
+    make(TitleBtn::LOAD,      [this]() {
+        trangThaiTruocLoad = TrangThai::TITLE_SCREEN;
+        capNhatThongTinSlots();
+        trangThai = TrangThai::LOAD_MENU;
+    });
+    make(TitleBtn::BACK,      [this]() { chuyenTitleSubMenu(TitleSubMenu::MAIN_START); });
+    make(TitleBtn::PVP,       [this]() {
+        pvpRollBanner = "";
+        pvpSetupStep = 1;
+        playSetupMode = 1;
+        khoiTaoPlaySetupButtons();
+        trangThai = TrangThai::PVP_SETUP;
+    });
+    make(TitleBtn::PVAI,      [this]() {
+        aiRollBanner = "";
+        playSetupMode = 0;
+        khoiTaoPlaySetupButtons();
+        trangThai = TrangThai::PVAI_SETUP;
+    });
+    make(TitleBtn::MODE_BACK, [this]() { chuyenTitleSubMenu(TitleSubMenu::PLAY_LOAD); });
+    make(TitleBtn::SETTINGS,  [this]() { moMenuCaiDat(TrangThai::TITLE_SCREEN); });
+    make(TitleBtn::SOUND,     [this]() {
+        soundManager.setBgmBat(!soundManager.getBgmBat());
+        luuCaiDat();
+        hienToast(Loc::tr(soundManager.getBgmBat() ? UiText::BGM_ON : UiText::BGM_OFF));
+    });
+    make(TitleBtn::INFO,      [this]() {
+        trangThaiTruocIntro = TrangThai::TITLE_SCREEN;
+        trangThai = TrangThai::INTRODUCTION_MENU;
+    });
+}
+
+std::vector<GameManager::TitleBtn> GameManager::titleNutMenuCon() const {
+    switch (titleSubMenu) {
+        case TitleSubMenu::MAIN_START:  return { TitleBtn::START };
+        case TitleSubMenu::PLAY_LOAD:   return { TitleBtn::PLAY, TitleBtn::LOAD, TitleBtn::BACK };
+        case TitleSubMenu::MODE_SELECT: return { TitleBtn::PVP, TitleBtn::PVAI, TitleBtn::MODE_BACK };
+    }
+    return {};
+}
+
+std::vector<GameManager::TitleBtn> GameManager::titleNutDangHien() const {
+    std::vector<TitleBtn> v = { TitleBtn::SETTINGS, TitleBtn::SOUND, TitleBtn::INFO };
+    for (TitleBtn b : titleNutMenuCon()) v.push_back(b);
+    return v;
+}
+
+void GameManager::capNhatHoverTitleScreen(const sf::Vector2i& viTri) {
+    if (titleButtons.empty()) return;
+    for (auto& b : titleButtons) b->setHovered(false);
+    for (TitleBtn id : titleNutDangHien()) titleBtn(id).update(viTri);
+
+    const auto menu = titleNutMenuCon();
+    for (size_t i = 0; i < menu.size(); ++i) {
+        if (titleBtn(menu[i]).isHovered()) titleMenuIndex = static_cast<int>(i);
     }
 }
 
 void GameManager::xuLyClickTitleScreen(const sf::Vector2i& viTri) {
-    float x = static_cast<float>(viTri.x);
-    float y = static_cast<float>(viTri.y);
-
-    // 1. Bottom Corner Action Buttons
-    if (titleSettingsRect.contains(x, y)) {
-        soundManager.play(SoundType::CLICK);
-        moMenuCaiDat(TrangThai::TITLE_SCREEN);
-        return;
-    }
-
-    if (titleSoundRect.contains(x, y)) {
-        soundManager.setBgmBat(!soundManager.getBgmBat());
-        soundManager.play(SoundType::CLICK);
-        luuCaiDat();
-        bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
-        hienToast(soundManager.getBgmBat() ? (vi ? "Nhạc nền: BẬT" : "BGM: ON") 
-                                           : (vi ? "Nhạc nền: TẮT" : "BGM: OFF"));
-        return;
-    }
-
-    if (titleInfoRect.contains(x, y)) {
-        soundManager.play(SoundType::CLICK);
-        trangThaiTruocIntro = TrangThai::TITLE_SCREEN;
-        trangThai = TrangThai::INTRODUCTION_MENU;
-        return;
-    }
-
-    // 2. Central Action Buttons by Current Submenu
-    if (titleSubMenu == TitleSubMenu::MAIN_START) {
-        if (titleStartRect.contains(x, y)) {
-            soundManager.play(SoundType::CLICK);
-            titleSubMenu = TitleSubMenu::PLAY_LOAD;
-            titleMenuIndex = 0;
-            return;
-        }
-    } else if (titleSubMenu == TitleSubMenu::PLAY_LOAD) {
-        if (titleBtnPlayRect.contains(x, y)) {
-            soundManager.play(SoundType::CLICK);
-            titleSubMenu = TitleSubMenu::MODE_SELECT;
-            titleMenuIndex = 0;
-            return;
-        }
-        if (titleBtnLoadRect.contains(x, y)) {
-            soundManager.play(SoundType::CLICK);
-            trangThaiTruocLoad = TrangThai::TITLE_SCREEN;
-            capNhatThongTinSlots();
-            trangThai = TrangThai::LOAD_MENU;
-            return;
-        }
-        if (titleBtnBackRect.contains(x, y)) {
-            soundManager.play(SoundType::CLICK);
-            titleSubMenu = TitleSubMenu::MAIN_START;
-            titleMenuIndex = 0;
-            return;
-        }
-    } else if (titleSubMenu == TitleSubMenu::MODE_SELECT) {
-        if (titleBtnPvpRect.contains(x, y)) {
-            soundManager.play(SoundType::CLICK);
-            pvpRollBanner = "";
-            pvpSetupStep = 1;
-            playSetupMode = 1;
-            khoiTaoPlaySetupButtons();
-            trangThai = TrangThai::PVP_SETUP;
-            return;
-        }
-        if (titleBtnPvaiRect.contains(x, y)) {
-            soundManager.play(SoundType::CLICK);
-            aiRollBanner = "";
-            playSetupMode = 0;
-            khoiTaoPlaySetupButtons();
-            trangThai = TrangThai::PVAI_SETUP;
-            return;
-        }
-        if (titleBtnModeBackRect.contains(x, y)) {
-            soundManager.play(SoundType::CLICK);
-            titleSubMenu = TitleSubMenu::PLAY_LOAD;
-            titleMenuIndex = 0;
+    if (titleButtons.empty()) return;
+    // Nút góc trước, rồi nút menu con; chỉ một nút nhận click.
+    for (TitleBtn id : titleNutDangHien()) {
+        Button& b = titleBtn(id);
+        if (b.contains(viTri)) {
+            b.triggerClick();
             return;
         }
     }
@@ -7589,7 +7419,7 @@ void GameManager::veTitleScreen() {
 
         sf::Text titleText;
         titleText.setFont(isVi ? fontVnBold : fontEnBold);
-        titleText.setString(toUtf8(isVi ? "CỜ TƯỚNG" : "CHINESE CHESS"));
+        titleText.setString(toUtf8(Loc::tr(UiText::CHINESE_CHESS)));
         titleText.setCharacterSize(isVi ? 52 : 42);
         titleText.setStyle(sf::Text::Bold);
         sf::FloatRect tb = titleText.getLocalBounds();
@@ -7603,8 +7433,7 @@ void GameManager::veTitleScreen() {
 
         sf::Text sub;
         sub.setFont(isVi ? fontVnBold : fontEnBold);
-        sub.setString(toUtf8(isVi ? "Thiên hạ đại thế, hợp lâu tất phân, phân lâu tất hợp"
-                                  : "The empire, long divided, must unite; long united, must divide"));
+        sub.setString(toUtf8(Loc::tr(UiText::THE_EMPIRE_LONG_DIVIDED_MUST_UNITE_LONG)));
         sub.setCharacterSize(14);
         sf::FloatRect sb = sub.getLocalBounds();
         sub.setOrigin(std::round(sb.left + sb.width / 2.0f), std::round(sb.top + sb.height / 2.0f));
@@ -7617,8 +7446,11 @@ void GameManager::veTitleScreen() {
     //    cờ hiệu đỏ son dọc bên trái (chữ Hán), cột lệnh bên phải, mỗi nút có ấn triện chữ Hán.
     const float titleBtnH = 52.0f;
     auto drawTitleButton = [&](sf::Vector2f center, float btnW, TQ::ButtonKind kind, const wchar_t* seal,
-                               const std::string& labelText, bool hovered, sf::FloatRect& outRect) {
-        outRect = sf::FloatRect(center.x - btnW / 2.0f, center.y - titleBtnH / 2.0f, btnW, titleBtnH);
+                               const std::string& labelText, bool keySelected, Button& btn) {
+        const sf::FloatRect outRect(center.x - btnW / 2.0f, center.y - titleBtnH / 2.0f, btnW, titleBtnH);
+        btn.setPosition(outRect.left, outRect.top);
+        btn.setSize(outRect.width, outRect.height);
+        const bool hovered = keySelected || btn.isHovered();
         TQ::flatButton(window, outRect, kind, hovered, true);
 
         if (seal) {
@@ -7629,16 +7461,10 @@ void GameManager::veTitleScreen() {
 
         sf::Text btnText;
         btnText.setFont(isVi ? fontVnBold : fontEnBold);
-        btnText.setString(toUtf8(labelText));
-        unsigned int charSize = 22;
-        btnText.setCharacterSize(charSize);
         btnText.setStyle(sf::Text::Bold);
-        sf::FloatRect bb = btnText.getLocalBounds();
         const float textRoom = btnW - (seal ? 110.0f : 40.0f);
-        while (bb.width > textRoom && charSize > 14) {
-            btnText.setCharacterSize(--charSize);
-            bb = btnText.getLocalBounds();
-        }
+        TextFit::fitToBox(btnText, toUtf8(labelText), textRoom, titleBtnH - 8.0f, 22, 14, 1);
+        sf::FloatRect bb = btnText.getLocalBounds();
         const float tcx = center.x + (seal ? 18.0f : 0.0f);
         btnText.setOrigin(std::round(bb.left + bb.width / 2.0f), std::round(bb.top + bb.height / 2.0f));
         btnText.setFillColor(sf::Color(0, 0, 0, 170));
@@ -7695,77 +7521,70 @@ void GameManager::veTitleScreen() {
         boardText(sub, 13, TQ::MUTED, colX, cmdBoard.top + 70.0f, false);
         TQ::fillRect(window, colX, cmdBoard.top + 86.0f, colW, 1.0f, TQ::BRONZE_DIM);
         TQ::fillRect(window, colX, cmdBoard.top + 85.0f, 48.0f, 3.0f, TQ::BRONZE);
-        boardText(isVi ? "Lên/Xuống: chọn  •  Enter: xác nhận  •  ESC: quay lại"
-                       : "Up/Down: select  •  Enter: confirm  •  ESC: back",
+        boardText(Loc::tr(UiText::UP_DOWN_SELECT_ENTER_CONFIRM_ESC_BACK),
                   12, TQ::MUTED, colCx, cmdBoard.top + cmdBoard.height - 26.0f, true);
     };
 
     if (titleSubMenu == TitleSubMenu::MAIN_START) {
         drawTitleButton(sf::Vector2f(600.0f, 338.0f), 300.0f, TQ::ButtonKind::PRIMARY, nullptr,
-                        isVi ? "Bắt đầu" : "Start",
-                        titleBtnStartHovered || titleMenuIndex == 0,
-                        titleStartRect);
+                        Loc::tr(UiText::START),
+                        titleMenuIndex == 0, titleBtn(TitleBtn::START));
     } else if (titleSubMenu == TitleSubMenu::PLAY_LOAD) {
-        drawCommandBoard(L"軍", L"令", "QUÂN", "LỆNH", isVi ? "XUẤT CHINH" : "MARCH",
-                         isVi ? "QUÂN LỆNH" : "ORDERS",
-                         isVi ? "Chủ tướng hạ lệnh xuất chinh" : "The general issues his orders");
+        drawCommandBoard(L"軍", L"令", "QUÂN", "LỆNH", Loc::tr(UiText::MARCH),
+                         Loc::tr(UiText::ORDERS),
+                         Loc::tr(UiText::THE_GENERAL_ISSUES_HIS_ORDERS));
         drawTitleButton(sf::Vector2f(colCx, cmdRow0), colW, TQ::ButtonKind::PRIMARY, L"戰",
-                        isVi ? "Chơi" : "Play",
-                        titleBtnPlayHovered || titleMenuIndex == 0,
-                        titleBtnPlayRect);
+                        Loc::tr(UiText::PLAY_2),
+                        titleMenuIndex == 0, titleBtn(TitleBtn::PLAY));
         drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep), colW, TQ::ButtonKind::PRIMARY, L"卷",
-                        isVi ? "Tải ván đấu" : "Load Game",
-                        titleBtnLoadHovered || titleMenuIndex == 1,
-                        titleBtnLoadRect);
+                        Loc::tr(UiText::LOAD_GAME_2),
+                        titleMenuIndex == 1, titleBtn(TitleBtn::LOAD));
         drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep * 2.0f), colW, TQ::ButtonKind::PRIMARY, L"歸",
-                        isVi ? "Quay lại" : "Back",
-                        titleBtnBackHovered || titleMenuIndex == 2,
-                        titleBtnBackRect);
+                        Loc::tr(UiText::BACK),
+                        titleMenuIndex == 2, titleBtn(TitleBtn::BACK));
     } else if (titleSubMenu == TitleSubMenu::MODE_SELECT) {
-        drawCommandBoard(L"佈", L"陣", "BỐ", "TRẬN", isVi ? "BÀY TRẬN" : "DEPLOY",
-                         isVi ? "CHỌN THẾ TRẬN" : "CHOOSE BATTLE",
-                         isVi ? "Chọn đối thủ cho ván cờ" : "Pick your opponent");
+        drawCommandBoard(L"佈", L"陣", "BỐ", "TRẬN", Loc::tr(UiText::DEPLOY),
+                         Loc::tr(UiText::CHOOSE_BATTLE),
+                         Loc::tr(UiText::PICK_YOUR_OPPONENT));
         drawTitleButton(sf::Vector2f(colCx, cmdRow0), colW, TQ::ButtonKind::PRIMARY, L"對",
-                        isVi ? "Đấu 2 Người (PvP)" : "Two Players (PvP)",
-                        titleBtnPvpHovered || titleMenuIndex == 0,
-                        titleBtnPvpRect);
+                        Loc::tr(UiText::TWO_PLAYERS_PVP_2),
+                        titleMenuIndex == 0, titleBtn(TitleBtn::PVP));
         drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep), colW, TQ::ButtonKind::PRIMARY, L"機",
-                        isVi ? "Đấu Với Máy (AI)" : "Play vs AI",
-                        titleBtnPvaiHovered || titleMenuIndex == 1,
-                        titleBtnPvaiRect);
+                        Loc::tr(UiText::PLAY_VS_AI),
+                        titleMenuIndex == 1, titleBtn(TitleBtn::PVAI));
         drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep * 2.0f), colW, TQ::ButtonKind::PRIMARY, L"歸",
-                        isVi ? "Quay lại" : "Back",
-                        titleBtnModeBackHovered || titleMenuIndex == 2,
-                        titleBtnModeBackRect);
+                        Loc::tr(UiText::BACK),
+                        titleMenuIndex == 2, titleBtn(TitleBtn::MODE_BACK));
     }
 
     // 3. Corner Action Buttons (Settings, Sound, Info)
-    auto drawCircularButton = [this](sf::Vector2f center, float radius, bool hovered, sf::FloatRect& outRect) {
-        // Ấn triện vuông đỏ son (thay nút tròn)
-        outRect = sf::FloatRect(center.x - radius, center.y - radius, radius * 2.0f, radius * 2.0f);
-        TQ::sealButton(window, center, radius, hovered);
+    auto drawCircularButton = [this](sf::Vector2f center, float radius, Button& btn) {
+        // Ấn triện vuông đỏ son (thay nút tròn); Button giữ vùng bấm
+        btn.setPosition(center.x - radius, center.y - radius);
+        btn.setSize(radius * 2.0f, radius * 2.0f);
+        TQ::sealButton(window, center, radius, btn.isHovered());
     };
 
     // Button 1: Settings (Bottom-Left: 52, 735)
-    drawCircularButton(sf::Vector2f(52.0f, 735.0f), 24.0f, titleBtnSettingsHovered, titleSettingsRect);
-    auto& mAssets = getMenuAssets();
-    if (mAssets.iconSettings.getSize().x > 0) {
-        sf::Sprite gearSp(mAssets.iconSettings);
-        float gw = static_cast<float>(mAssets.iconSettings.getSize().x);
-        float gh = static_cast<float>(mAssets.iconSettings.getSize().y);
+    drawCircularButton(sf::Vector2f(52.0f, 735.0f), 24.0f, titleBtn(TitleBtn::SETTINGS));
+    auto& assetMgr = AssetManager::get();
+    if (assetMgr.texture(TextureId::TB_ICON_GEAR_01A).getSize().x > 0) {
+        sf::Sprite gearSp(assetMgr.texture(TextureId::TB_ICON_GEAR_01A));
+        float gw = static_cast<float>(assetMgr.texture(TextureId::TB_ICON_GEAR_01A).getSize().x);
+        float gh = static_cast<float>(assetMgr.texture(TextureId::TB_ICON_GEAR_01A).getSize().y);
         gearSp.setOrigin(gw / 2.0f, gh / 2.0f);
         gearSp.setPosition(52.0f, 735.0f);
-        float gScale = (titleBtnSettingsHovered ? 1.9f : 1.75f);
+        float gScale = (titleBtn(TitleBtn::SETTINGS).isHovered() ? 1.9f : 1.75f);
         gearSp.setScale(gScale, gScale);
-        gearSp.setColor(titleBtnSettingsHovered ? sf::Color(255, 244, 214) : TQ::IVORY);
+        gearSp.setColor(titleBtn(TitleBtn::SETTINGS).isHovered() ? sf::Color(255, 244, 214) : TQ::IVORY);
         window.draw(gearSp);
     }
 
     // Button 2: Sound (Bottom-Left: 116, 735) - Quick BGM Toggle
-    drawCircularButton(sf::Vector2f(116.0f, 735.0f), 24.0f, titleBtnSoundHovered, titleSoundRect);
+    drawCircularButton(sf::Vector2f(116.0f, 735.0f), 24.0f, titleBtn(TitleBtn::SOUND));
     bool bgmOn = soundManager.getBgmBat();
     {
-        sf::Color iconCol = titleBtnSoundHovered ? sf::Color(255, 244, 214) : TQ::IVORY;
+        sf::Color iconCol = titleBtn(TitleBtn::SOUND).isHovered() ? sf::Color(255, 244, 214) : TQ::IVORY;
         if (!bgmOn) iconCol = TQ::MUTED;
 
         // Speaker box (body)
@@ -7822,14 +7641,14 @@ void GameManager::veTitleScreen() {
     }
 
     // Button 3: Info (Bottom-Right: 1148, 735)
-    drawCircularButton(sf::Vector2f(1148.0f, 735.0f), 24.0f, titleBtnInfoHovered, titleInfoRect);
+    drawCircularButton(sf::Vector2f(1148.0f, 735.0f), 24.0f, titleBtn(TitleBtn::INFO));
     {
         sf::Text infoText;
         infoText.setFont(fontBold);
         infoText.setString("i");
-        infoText.setCharacterSize(titleBtnInfoHovered ? 26 : 24);
+        infoText.setCharacterSize(titleBtn(TitleBtn::INFO).isHovered() ? 26 : 24);
         infoText.setStyle(sf::Text::Bold | sf::Text::Italic);
-        infoText.setFillColor(titleBtnInfoHovered ? sf::Color(255, 244, 214) : TQ::IVORY);
+        infoText.setFillColor(titleBtn(TitleBtn::INFO).isHovered() ? sf::Color(255, 244, 214) : TQ::IVORY);
         sf::FloatRect ib = infoText.getLocalBounds();
         infoText.setOrigin(std::round(ib.left + ib.width / 2.0f), std::round(ib.top + ib.height / 2.0f));
         infoText.setPosition(1148.0f, 734.0f);
@@ -7837,8 +7656,8 @@ void GameManager::veTitleScreen() {
     }
 
     // Tooltips on hover for Corner Buttons
-    if (titleBtnSettingsHovered) {
-        std::string tipStr = isVi ? "Cài đặt (S)" : "Settings (S)";
+    if (titleBtn(TitleBtn::SETTINGS).isHovered()) {
+        std::string tipStr = Loc::tr(UiText::SETTINGS_S);
         sf::Text tipTxt;
         tipTxt.setFont(isVi ? fontVnBold : fontEnBold);
         tipTxt.setString(toUtf8(tipStr));
@@ -7859,8 +7678,8 @@ void GameManager::veTitleScreen() {
         window.draw(tipTxt);
     }
 
-    if (titleBtnSoundHovered) {
-        std::string tipStr = isVi ? "Nhạc nền (M)" : "Music BGM (M)";
+    if (titleBtn(TitleBtn::SOUND).isHovered()) {
+        std::string tipStr = Loc::tr(UiText::MUSIC_BGM_M);
         sf::Text tipTxt;
         tipTxt.setFont(isVi ? fontVnBold : fontEnBold);
         tipTxt.setString(toUtf8(tipStr));
@@ -7881,8 +7700,8 @@ void GameManager::veTitleScreen() {
         window.draw(tipTxt);
     }
 
-    if (titleBtnInfoHovered) {
-        std::string tipStr = isVi ? "Thông tin (I)" : "Info (I)";
+    if (titleBtn(TitleBtn::INFO).isHovered()) {
+        std::string tipStr = Loc::tr(UiText::INFO_I);
         sf::Text tipTxt;
         tipTxt.setFont(isVi ? fontVnBold : fontEnBold);
         tipTxt.setString(toUtf8(tipStr));

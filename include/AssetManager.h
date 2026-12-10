@@ -110,6 +110,8 @@ public:
 
     // Validation
     bool validateAll(std::vector<std::string>& missing);
+    // Tệp âm thanh SFML không phát được (vd .mp3) nằm trong assets/audio
+    std::vector<std::string> findUnsupportedAudio() const;
 
     // Texture Access
     const sf::Texture& texture(TextureId id);

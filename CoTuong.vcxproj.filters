@@ -140,6 +140,15 @@
     <ClInclude Include="include\UIAtlas.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\TamQuocTheme.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\TextFit.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\UiText.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="include\Voi.h">
       <Filter>Header Files</Filter>
     </ClInclude>

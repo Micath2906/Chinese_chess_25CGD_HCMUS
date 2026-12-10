@@ -1,90 +1,23 @@
 #include "Menu.h"
 #include "FantasyUI.h"
 #include "AssetManager.h"
+#include "TextFit.h"
 #include <iostream>
 #include <vector>
 #include <cmath>
 #include <iomanip>
 #include <sstream>
 
-MenuAssets::MenuAssets() {
-    auto& am = AssetManager::get();
-
-    // Background
-    cleanBg = am.texture(TextureId::BACKGROUND_PAVILION);
-    playBg  = am.texture(TextureId::BACKGROUND_PAVILION);
-
-    // TravelBook UI Sprites
-    frameNormal   = am.texture(TextureId::TB_FRAME_01A);
-    frameHover    = am.texture(TextureId::TB_FRAME_SELECT_01A);
-    framePressed  = am.texture(TextureId::TB_FRAME_SELECT_01B);
-    marker        = am.texture(TextureId::TB_MARKER_01A);
-    decLine       = am.texture(TextureId::TB_LINE_01A);
-
-    // Menu icons
-    iconPlay      = am.texture(TextureId::TB_ICON_PLAY_01A);
-    iconLoad      = am.texture(TextureId::TB_ICON_RESTART_01A);
-    iconSettings  = am.texture(TextureId::TB_ICON_GEAR_01A);
-    iconInfo      = am.texture(TextureId::TB_ICON_STAR_01A);
-    iconExit      = am.texture(TextureId::TB_ICON_CROSS_01A);
-    iconArrow     = am.texture(TextureId::TB_ICON_ARROW_01A);
-
-    // Controls
-    bar           = am.texture(TextureId::TB_BAR_01A);
-    fill          = am.texture(TextureId::TB_FILL_01A);
-    handle        = am.texture(TextureId::TB_HANDLE_03A);
-    buttonValue   = am.texture(TextureId::TB_BUTTON_VALUE_01A);
-    toggleOn      = am.texture(TextureId::TB_TOGGLE_03A);
-    toggleOff     = am.texture(TextureId::TB_TOGGLE_03B);
-    padLB         = am.texture(TextureId::TB_GAMEPAD_LB_01A);
-    padRB         = am.texture(TextureId::TB_GAMEPAD_RB_01A);
-    padL          = am.texture(TextureId::TB_GAMEPAD_L_01A);
-    padB          = am.texture(TextureId::TB_GAMEPAD_B_01A);
-    padA          = am.texture(TextureId::TB_GAMEPAD_A_01A);
-    slotBg        = am.texture(TextureId::TB_SLOT_01A);
-
-    // Cursor and background
-    cursorNormal  = am.texture(TextureId::TB_CURSOR_01C);
-    cursorPressed = am.texture(TextureId::TB_CURSOR_01D);
-    selectCorners = am.texture(TextureId::TB_SELECT_01A);
-
-    // Fonts
-    fontVnBold = am.getBoldFont(true);
-    fontVnBoldLoaded = true;
-
-    fontEnBold = am.getBoldFont(false);
-    fontEnBoldLoaded = true;
-
-    fontVn = am.getFont(true, false);
-    fontVnLoaded = true;
-
-    fontEn = am.getFont(false, false);
-    fontEnLoaded = true;
-
-    // Font aliases
-    vnFont = fontVn;
-    vnFontLoaded = fontVnLoaded;
-    fontBold = fontVnBold;
-    fontBoldLoaded = true;
-    globalFont = fontBold;
-    fontLoaded = fontBoldLoaded;
-}
-
-MenuAssets& getMenuAssets() {
-    static MenuAssets assets;
-    return assets;
-}
-
 sf::Font& getMenuFont(bool tiengViet, bool bold) {
     return const_cast<sf::Font&>(AssetManager::get().getFont(tiengViet, bold));
 }
 
 void veNenMenuGiaoDien(sf::RenderWindow& window) {
-    auto& assets = getMenuAssets();
-    if (assets.cleanBg.getSize().x > 0) {
-        sf::Sprite sp(assets.cleanBg);
+    auto& assetMgr = AssetManager::get();
+    if (assetMgr.texture(TextureId::BACKGROUND_PAVILION).getSize().x > 0) {
+        sf::Sprite sp(assetMgr.texture(TextureId::BACKGROUND_PAVILION));
         sf::Vector2f viewSz = window.getView().getSize();
-        sf::Vector2u texSz = assets.cleanBg.getSize();
+        sf::Vector2u texSz = assetMgr.texture(TextureId::BACKGROUND_PAVILION).getSize();
         float coverScale = std::max(viewSz.x / static_cast<float>(texSz.x),
                                     viewSz.y / static_cast<float>(texSz.y));
         sp.setOrigin(static_cast<float>(texSz.x) / 2.0f, static_cast<float>(texSz.y) / 2.0f);
@@ -102,19 +35,12 @@ void ve4GocLuaChon(sf::RenderWindow& window, sf::Vector2f pos, sf::Vector2f sz, 
 
 // Button
 void Button::canGiuaText() {
-    sf::FloatRect bounds = text.getLocalBounds();
-    unsigned int curSize = text.getCharacterSize();
-    float availW = shape.getSize().x - 14.0f;
-    while (bounds.width > availW && curSize > 10) {
-        curSize--;
-        text.setCharacterSize(curSize);
-        bounds = text.getLocalBounds();
-    }
-
-    text.setOrigin(std::round(bounds.left + bounds.width / 2.0f),
-                   std::round(bounds.top + bounds.height / 2.0f));
-    text.setPosition(std::round(shape.getPosition().x + shape.getSize().x / 2.0f),
-                     std::round(shape.getPosition().y + shape.getSize().y / 2.0f));
+    // Luôn đo ở kiểu chữ đậm (kiểu dùng khi vẽ), luôn bắt đầu lại từ cỡ gốc để nhãn
+    // ngắn hơn (vd sau khi đổi ngôn ngữ) trở về cỡ chuẩn; nhãn dài thì co rồi xuống dòng.
+    text.setStyle(sf::Text::Bold);
+    const sf::Vector2f sz = shape.getSize();
+    TextFit::fitToBox(text, labelText, sz.x - 14.0f, sz.y - 6.0f, baseCharSize, 10, 2);
+    TextFit::centerIn(text, sf::FloatRect(shape.getPosition(), sz));
 }
 
 Button::Button(float x, float y, float width, float height,
@@ -122,9 +48,9 @@ Button::Button(float x, float y, float width, float height,
     std::function<void()> onClick)
     : callback(onClick), hovered(false), enabled(true), selected(false), texIcon(nullptr) {
 
-    auto& assets = getMenuAssets();
-    texNormal = (assets.frameNormal.getSize().x > 0) ? &assets.frameNormal : nullptr;
-    texHover = (assets.frameHover.getSize().x > 0) ? &assets.frameHover : nullptr;
+    auto& assetMgr = AssetManager::get();
+    texNormal = (assetMgr.texture(TextureId::TB_FRAME_01A).getSize().x > 0) ? &assetMgr.texture(TextureId::TB_FRAME_01A) : nullptr;
+    texHover = (assetMgr.texture(TextureId::TB_FRAME_SELECT_01A).getSize().x > 0) ? &assetMgr.texture(TextureId::TB_FRAME_SELECT_01A) : nullptr;
 
     shape.setSize(sf::Vector2f(width, height));
     shape.setPosition(x, y);
@@ -141,8 +67,9 @@ Button::Button(float x, float y, float width, float height,
 
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
     text.setFont(getMenuFont(tiengViet, true));
-    text.setString(toUtf8(label));
-    text.setCharacterSize(18);
+    labelText = toUtf8(label);
+    text.setString(labelText);
+    text.setCharacterSize(baseCharSize);
     text.setStyle(sf::Text::Bold);
     text.setFillColor(colorNormal);
 
@@ -168,16 +95,17 @@ void Button::setFont(const sf::Font& f) {
 
 void Button::setLabel(const std::string& label) {
     sf::String newStr = toUtf8(label);
-    if (text.getString() == newStr) return;
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
-    text.setFont(getMenuFont(tiengViet, true));
-    text.setString(newStr);
+    const sf::Font* f = &getMenuFont(tiengViet, true);
+    if (labelText == newStr && text.getFont() == f) return;
+    text.setFont(*f);
+    labelText = newStr;
     canGiuaText();
 }
 
 void Button::setCharacterSize(unsigned int size) {
-    if (text.getCharacterSize() == size) return;
-    text.setCharacterSize(size);
+    if (baseCharSize == size) return;
+    baseCharSize = size;
     canGiuaText();
 }
 
@@ -296,12 +224,7 @@ Menu::Menu()
       currentSlot(0),
       draggingSlider(-1) {
 
-    auto& assets = getMenuAssets();
-    if (assets.vnFontLoaded) {
-        font = assets.vnFont;
-    } else if (assets.fontLoaded) {
-        font = assets.globalFont;
-    }
+    font = getMenuFont(true, false);
 
     title.setFont(font);
     title.setCharacterSize(44);
@@ -494,7 +417,7 @@ void Menu::activateCurrent() {
 
 void Menu::capNhatNutTrangPhai() {
     rightPageButtons.clear();
-    auto& assets = getMenuAssets();
+    auto& assetMgr = AssetManager::get();
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
     sf::Font& f = getMenuFont(tiengViet, true);
 
@@ -511,32 +434,32 @@ void Menu::capNhatNutTrangPhai() {
         const float stepY = 49.0f;
 
         rightPageButtons.emplace_back(playX, playY, playW, playH,
-            tiengViet ? "Đấu 2 Người (PvP)" : "Two Players (PvP)", f, [this]() {
+            Loc::tr(UiText::TWO_PLAYERS_PVP_2), f, [this]() {
             if (onPlayPvp) onPlayPvp();
         });
-        rightPageButtons.back().setIcon(&assets.iconPlay);
+        rightPageButtons.back().setIcon(&assetMgr.texture(TextureId::TB_ICON_PLAY_01A));
         rightPageButtons.back().setCharacterSize(15);
 
         rightPageButtons.emplace_back(playX, playY + stepY, playW, playH,
-            tiengViet ? "Đấu Với Máy (PvAI)" : "Player vs AI", f, [this]() {
+            Loc::tr(UiText::PLAYER_VS_AI), f, [this]() {
             if (onPlayPvai) onPlayPvai();
         });
-        rightPageButtons.back().setIcon(&assets.iconLoad);
+        rightPageButtons.back().setIcon(&assetMgr.texture(TextureId::TB_ICON_RESTART_01A));
         rightPageButtons.back().setCharacterSize(15);
 
         rightPageButtons.emplace_back(playX, playY + stepY * 2.0f, playW, playH,
-            tiengViet ? "Xem Máy Đấu (Demo)" : "Demo Match", f, [this]() {
+            Loc::tr(UiText::DEMO_MATCH), f, [this]() {
             if (onPlayDemo) onPlayDemo();
         });
-        rightPageButtons.back().setIcon(&assets.iconInfo);
+        rightPageButtons.back().setIcon(&assetMgr.texture(TextureId::TB_ICON_STAR_01A));
         rightPageButtons.back().setCharacterSize(15);
 
         rightPageButtons.emplace_back(playX, playY + stepY * 3.0f, playW, playH,
-            tiengViet ? "Cài Đặt (Settings)" : "Settings", f, [this]() {
+            Loc::tr(UiText::SETTINGS_3), f, [this]() {
             if (onOpenSettings) onOpenSettings();
             else setSection(MenuSection::SETTINGS);
         });
-        rightPageButtons.back().setIcon(&assets.iconSettings);
+        rightPageButtons.back().setIcon(&assetMgr.texture(TextureId::TB_ICON_GEAR_01A));
         rightPageButtons.back().setCharacterSize(15);
     }
     // Load section
@@ -553,12 +476,12 @@ void Menu::capNhatNutTrangPhai() {
             }
         }
 
-        rightPageButtons.emplace_back(rx, 512.0f, 152.0f, 46.0f, tiengViet ? "Vào Ván" : "Load Game", f, [this]() {
+        rightPageButtons.emplace_back(rx, 512.0f, 152.0f, 46.0f, Loc::tr(UiText::LOAD_GAME_3), f, [this]() {
             if (onLoadSlot) onLoadSlot(currentSlot);
         });
         rightPageButtons.back().setCharacterSize(15);
 
-        rightPageButtons.emplace_back(rx + 168.0f, 512.0f, 152.0f, 46.0f, tiengViet ? "Xóa Lưu" : "Delete", f, [this]() {
+        rightPageButtons.emplace_back(rx + 168.0f, 512.0f, 152.0f, 46.0f, Loc::tr(UiText::DELETE), f, [this]() {
             if (onDeleteSlot) onDeleteSlot(currentSlot);
             capNhatNutTrangPhai();
         });
@@ -583,75 +506,75 @@ void Menu::capNhatNutTrangPhai() {
 
         if (settingsSubTab == 0) { // Audio
             rightPageButtons.emplace_back(657.0f, 524.0f, 296.0f, 40.0f,
-                tiengViet ? "Nghe Thử Tiếng Cờ" : "Test Chess Sound", f, [this]() {
+                Loc::tr(UiText::TEST_CHESS_SOUND), f, [this]() {
                 if (onTestSound) onTestSound();
             });
             rightPageButtons.back().setCharacterSize(14);
         } else if (settingsSubTab == 1) { // Graphics
-            std::string themeStr = getSettingStatusStr ? getSettingStatusStr(3) : (tiengViet ? "Gỗ Cổ" : "Classic");
+            std::string themeStr = getSettingStatusStr ? getSettingStatusStr(3) : (Loc::tr(UiText::CLASSIC));
             rightPageButtons.emplace_back(657.0f, 312.0f, 296.0f, 44.0f,
-                (tiengViet ? "Bàn: " : "Board: ") + themeStr, f, [this]() {
+                (Loc::tr(UiText::BOARD)) + themeStr, f, [this]() {
                 if (onToggleBoardTheme) onToggleBoardTheme();
                 capNhatNutTrangPhai();
             });
             rightPageButtons.back().setCharacterSize(14);
 
-            std::string atmStr = getSettingStatusStr ? getSettingStatusStr(5) : (tiengViet ? "Lá Trúc" : "Bamboo");
+            std::string atmStr = getSettingStatusStr ? getSettingStatusStr(5) : (Loc::tr(UiText::BAMBOO));
             rightPageButtons.emplace_back(657.0f, 370.0f, 296.0f, 44.0f,
-                (tiengViet ? "Hiệu ứng: " : "FX: ") + atmStr, f, [this]() {
+                (Loc::tr(UiText::FX)) + atmStr, f, [this]() {
                 if (onToggleAtmosphere) onToggleAtmosphere();
                 capNhatNutTrangPhai();
             });
             rightPageButtons.back().setCharacterSize(14);
 
-            std::string winStr = getSettingStatusStr ? getSettingStatusStr(6) : (tiengViet ? "Toàn MH" : "Full");
+            std::string winStr = getSettingStatusStr ? getSettingStatusStr(6) : (Loc::tr(UiText::FULL));
             rightPageButtons.emplace_back(657.0f, 428.0f, 296.0f, 44.0f,
-                (tiengViet ? "Màn hình: " : "Mode: ") + winStr, f, [this]() {
+                (Loc::tr(UiText::MODE_2)) + winStr, f, [this]() {
                 if (onToggleWindowMode) onToggleWindowMode();
                 capNhatNutTrangPhai();
             });
             rightPageButtons.back().setCharacterSize(14);
         } else if (settingsSubTab == 2) { // Gameplay
-            std::string langStr = getSettingStatusStr ? getSettingStatusStr(7) : (tiengViet ? "Tiếng Việt" : "English");
+            std::string langStr = getSettingStatusStr ? getSettingStatusStr(7) : (Loc::tr(UiText::ENGLISH));
             rightPageButtons.emplace_back(657.0f, 312.0f, 296.0f, 44.0f,
-                (tiengViet ? "Ngôn ngữ: " : "Lang: ") + langStr, f, [this]() {
+                (Loc::tr(UiText::LANG)) + langStr, f, [this]() {
                 if (onToggleLang) onToggleLang();
                 capNhatNutTrangPhai();
             });
             rightPageButtons.back().setCharacterSize(14);
 
-            std::string aiStr = getSettingStatusStr ? getSettingStatusStr(8) : (tiengViet ? "450ms" : "450ms");
+            std::string aiStr = getSettingStatusStr ? getSettingStatusStr(8) : (Loc::tr(UiText::T_450MS));
             rightPageButtons.emplace_back(657.0f, 370.0f, 296.0f, 44.0f,
-                (tiengViet ? "Độ trễ AI: " : "AI Delay: ") + aiStr, f, [this]() {
+                (Loc::tr(UiText::AI_DELAY)) + aiStr, f, [this]() {
                 if (onToggleAiDelay) onToggleAiDelay();
                 capNhatNutTrangPhai();
             });
             rightPageButtons.back().setCharacterSize(14);
 
-            std::string chkStr = getSettingStatusStr ? getSettingStatusStr(9) : (tiengViet ? "BẬT" : "ON");
+            std::string chkStr = getSettingStatusStr ? getSettingStatusStr(9) : (Loc::tr(UiText::ON));
             rightPageButtons.emplace_back(657.0f, 428.0f, 296.0f, 44.0f,
-                (tiengViet ? "Báo chiếu: " : "Check: ") + chkStr, f, [this]() {
+                (Loc::tr(UiText::CHECK_3)) + chkStr, f, [this]() {
                 if (onToggleCheckAlarm) onToggleCheckAlarm();
                 capNhatNutTrangPhai();
             });
             rightPageButtons.back().setCharacterSize(14);
         } else if (settingsSubTab == 3) { // Controls
-            rightPageButtons.emplace_back(657.0f, 508.0f, 142.0f, 40.0f, tiengViet ? "Phím WASD" : "WASD Keys", f, [this]() {
+            rightPageButtons.emplace_back(657.0f, 508.0f, 142.0f, 40.0f, Loc::tr(UiText::WASD_KEYS), f, [this]() {
                 if (onPresetWasd) onPresetWasd();
             });
             rightPageButtons.back().setCharacterSize(13);
-            rightPageButtons.emplace_back(811.0f, 508.0f, 142.0f, 40.0f, tiengViet ? "Mũi tên" : "Arrow Keys", f, [this]() {
+            rightPageButtons.emplace_back(811.0f, 508.0f, 142.0f, 40.0f, Loc::tr(UiText::ARROW_KEYS), f, [this]() {
                 if (onPresetArrows) onPresetArrows();
             });
             rightPageButtons.back().setCharacterSize(13);
         }
 
-        rightPageButtons.emplace_back(rx, 590.0f, 152.0f, 46.0f, tiengViet ? "Áp dụng" : "Apply", f, [this]() {
+        rightPageButtons.emplace_back(rx, 590.0f, 152.0f, 46.0f, Loc::tr(UiText::APPLY), f, [this]() {
             if (onApplySettings) onApplySettings();
         });
         rightPageButtons.back().setCharacterSize(14);
 
-        rightPageButtons.emplace_back(rx + 168.0f, 590.0f, 152.0f, 46.0f, tiengViet ? "Mặc định" : "Restore", f, [this]() {
+        rightPageButtons.emplace_back(rx + 168.0f, 590.0f, 152.0f, 46.0f, Loc::tr(UiText::RESTORE), f, [this]() {
             if (onRestoreDefaults) onRestoreDefaults();
             capNhatNutTrangPhai();
         });
@@ -659,14 +582,14 @@ void Menu::capNhatNutTrangPhai() {
     }
     // Info section
     else if (activeSection == MenuSection::INFO) {
-        rightPageButtons.emplace_back(rx, 250.0f, 152.0f, 36.0f, tiengViet ? "Kiến trúc" : "OOP Design", f, [this]() {
+        rightPageButtons.emplace_back(rx, 250.0f, 152.0f, 36.0f, Loc::tr(UiText::OOP_DESIGN), f, [this]() {
             infoSubTab = 0;
             capNhatNutTrangPhai();
         });
         rightPageButtons.back().setCharacterSize(14);
         if (infoSubTab == 0) rightPageButtons.back().setSelected(true);
 
-        rightPageButtons.emplace_back(rx + 168.0f, 250.0f, 152.0f, 36.0f, tiengViet ? "Luật 7 Quân" : "Piece Rules", f, [this]() {
+        rightPageButtons.emplace_back(rx + 168.0f, 250.0f, 152.0f, 36.0f, Loc::tr(UiText::PIECE_RULES), f, [this]() {
             infoSubTab = 1;
             capNhatNutTrangPhai();
         });
@@ -675,12 +598,12 @@ void Menu::capNhatNutTrangPhai() {
     }
     // Exit section
     else if (activeSection == MenuSection::EXIT) {
-        rightPageButtons.emplace_back(rx, 532.0f, 152.0f, 48.0f, tiengViet ? "Thoát" : "Exit", f, [this]() {
+        rightPageButtons.emplace_back(rx, 532.0f, 152.0f, 48.0f, Loc::tr(UiText::EXIT), f, [this]() {
             if (onConfirmExit) onConfirmExit();
         });
         rightPageButtons.back().setCharacterSize(15);
 
-        rightPageButtons.emplace_back(rx + 168.0f, 532.0f, 152.0f, 48.0f, tiengViet ? "Ở Lại" : "Stay", f, [this]() {
+        rightPageButtons.emplace_back(rx + 168.0f, 532.0f, 152.0f, 48.0f, Loc::tr(UiText::STAY), f, [this]() {
             if (onReturnToGame) onReturnToGame();
             else setSection(MenuSection::PLAY);
         });
@@ -895,7 +818,7 @@ void Menu::handleClick(const sf::Vector2i& mousePos) {
 }
 
 void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
-    auto& assets = getMenuAssets();
+    auto& assetMgr = AssetManager::get();
     sf::Font& f = getMenuFont(tiengViet, true);
     sf::Font& fBold = f;
     auto& fui = FantasyUI::get();
@@ -955,7 +878,7 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
     }
 
     // Signboard centered gold calligraphy title
-    std::string mainTitleStr = tiengViet ? "CỜ TƯỚNG" : "CHINESE CHESS";
+    std::string mainTitleStr = Loc::tr(UiText::CHINESE_CHESS);
     sf::Text gameTitleShadow;
     gameTitleShadow.setFont(fBold);
     gameTitleShadow.setString(toUtf8(mainTitleStr));
@@ -979,7 +902,7 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
     window.draw(gameTitle);
 
     // Subtle dynasty subtitle below signboard (above Y=148 panels)
-    std::string subTitleStr = tiengViet ? "TƯỢNG KỲ KỲ PHỔ  •  ĐỒ ÁN OOP HCMUS" : "ANCIENT XIANGQI  •  SCROLL PAVILION";
+    std::string subTitleStr = Loc::tr(UiText::ANCIENT_XIANGQI_SCROLL_PAVILION);
     sf::Text gameSubShadow;
     gameSubShadow.setFont(f);
     gameSubShadow.setString(toUtf8(subTitleStr));
@@ -1005,11 +928,11 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
     const float btnSpacing = 62.0f;
 
     const std::vector<std::string> mainBtnLabels = {
-        tiengViet ? "CHƠI" : "PLAY",
-        tiengViet ? "TẢI VÁN ĐẤU" : "LOAD GAME",
-        tiengViet ? "CÀI ĐẶT" : "SETTINGS",
-        tiengViet ? "THÔNG TIN" : "INFO & RULES",
-        tiengViet ? "THOÁT" : "EXIT"
+        Loc::tr(UiText::PLAY),
+        Loc::tr(UiText::LOAD_GAME),
+        Loc::tr(UiText::SETTINGS_4),
+        Loc::tr(UiText::INFO_RULES),
+        Loc::tr(UiText::EXIT_2)
     };
 
     auto drawEbonyOrFallback = [&](sf::FloatRect rect, OrientalPanelStyle style) {
@@ -1050,12 +973,12 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
         if (fui.isLoaded()) {
             fui.drawRibbonTitle(window, px + panelW / 2.0f + (activeState ? 6.0f : 0.0f), panelY + 28.0f,
                                 activeState ? 240.0f : 260.0f, 46.0f,
-                                tiengViet ? "DANH MỤC" : "MAIN MENU",
+                                Loc::tr(UiText::MAIN_MENU),
                                 fBold, 18, sf::Color(255, 235, 140), sf::Color(190, 50, 35));
         } else {
             sf::Text hdr;
             hdr.setFont(fBold);
-            hdr.setString(toUtf8(tiengViet ? "DANH MỤC" : "MAIN MENU"));
+            hdr.setString(toUtf8(Loc::tr(UiText::MAIN_MENU)));
             hdr.setCharacterSize(18);
             hdr.setStyle(sf::Text::Bold);
             hdr.setFillColor(sf::Color(255, 222, 120));
@@ -1093,8 +1016,8 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
         sf::Text hintTxt;
         hintTxt.setFont(fBold);
         hintTxt.setString(toUtf8(activeState
-            ? (tiengViet ? "A/D: Chuyển bảng" : "A/D: Switch Panel")
-            : (tiengViet ? "Enter: Mở Bảng" : "Enter: Unfold Menu")));
+            ? (Loc::tr(UiText::A_D_SWITCH_PANEL))
+            : (Loc::tr(UiText::ENTER_UNFOLD_MENU))));
         hintTxt.setCharacterSize(15);
         hintTxt.setStyle(sf::Text::Bold);
         hintTxt.setFillColor(sf::Color(245, 215, 160));
@@ -1169,9 +1092,9 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
         backBox.setOutlineColor(hoverBack ? sf::Color(255, 215, 100) : sf::Color(180, 140, 65));
         window.draw(backBox);
 
-        if (assets.iconArrow.getSize().x > 0) {
-            sf::Sprite spArrow(assets.iconArrow);
-            sf::Vector2u asz = assets.iconArrow.getSize();
+        if (assetMgr.texture(TextureId::TB_ICON_ARROW_01A).getSize().x > 0) {
+            sf::Sprite spArrow(assetMgr.texture(TextureId::TB_ICON_ARROW_01A));
+            sf::Vector2u asz = assetMgr.texture(TextureId::TB_ICON_ARROW_01A).getSize();
             spArrow.setOrigin(asz.x / 2.0f, asz.y / 2.0f);
             spArrow.setPosition(247.0f, 180.0f);
             spArrow.setScale(-1.3f, 1.3f);
@@ -1199,7 +1122,7 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
 
             sf::Text tipTxt;
             tipTxt.setFont(fBold);
-            tipTxt.setString(toUtf8(tiengViet ? "Quay lại (ESC)" : "Back (ESC)"));
+            tipTxt.setString(toUtf8(Loc::tr(UiText::BACK_ESC)));
             tipTxt.setCharacterSize(13);
             tipTxt.setFillColor(sf::Color(255, 228, 125));
             sf::FloatRect ttb = tipTxt.getLocalBounds();
@@ -1213,11 +1136,11 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
 
         // Right Panel Title Ribbon
         std::string rightTitleStr;
-        if (activeSection == MenuSection::PLAY) rightTitleStr = tiengViet ? "CHẾ ĐỘ CHƠI" : "GAME MODES";
-        else if (activeSection == MenuSection::LOAD) rightTitleStr = tiengViet ? "VÁN ĐÃ LƯU" : "SAVED GAMES";
-        else if (activeSection == MenuSection::SETTINGS) rightTitleStr = tiengViet ? "CÀI ĐẶT" : "SETTINGS";
-        else if (activeSection == MenuSection::INFO) rightTitleStr = tiengViet ? "THÔNG TIN" : "INFO & RULES";
-        else if (activeSection == MenuSection::EXIT) rightTitleStr = tiengViet ? "THOÁT GAME" : "EXIT GAME";
+        if (activeSection == MenuSection::PLAY) rightTitleStr = Loc::tr(UiText::GAME_MODES);
+        else if (activeSection == MenuSection::LOAD) rightTitleStr = Loc::tr(UiText::SAVED_GAMES);
+        else if (activeSection == MenuSection::SETTINGS) rightTitleStr = Loc::tr(UiText::SETTINGS_4);
+        else if (activeSection == MenuSection::INFO) rightTitleStr = Loc::tr(UiText::INFO_RULES);
+        else if (activeSection == MenuSection::EXIT) rightTitleStr = Loc::tr(UiText::EXIT_GAME);
 
         if (fui.isLoaded()) {
             fui.drawRibbonTitle(window, rightX + panelW / 2.0f, panelY + 28.0f, 260.0f, 46.0f,
@@ -1262,25 +1185,17 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
 
             std::string mHead, mDesc;
             if (previewMode == 0) {
-                mHead = tiengViet ? "ĐẤU ĐỐI KHÁNG" : "TWO PLAYERS (PvP)";
-                mDesc = tiengViet
-                    ? "Hai kỳ thủ luân phiên đánh\nquân Đỏ và Đen trên cùng máy.\nHỗ trợ Undo/Redo & lưu ván."
-                    : "Challenge a friend locally\non Red and Black turns.\nIncludes timer & history.";
+                mHead = Loc::tr(UiText::TWO_PLAYERS_PVP_3);
+                mDesc = Loc::tr(UiText::CHALLENGE_A_FRIEND_LOCALLY_ON_RED_AND);
             } else if (previewMode == 1) {
-                mHead = tiengViet ? "ĐẤU VỚI AI" : "PLAYER VS AI";
-                mDesc = tiengViet
-                    ? "Thi đấu cùng AI Minimax.\nTùy chọn phe Đỏ/Đen, cấp độ\nvà thời gian suy nghĩ."
-                    : "Battle our Minimax engine.\nChoose your side, timer\nand AI difficulty level.";
+                mHead = Loc::tr(UiText::PLAYER_VS_AI_2);
+                mDesc = Loc::tr(UiText::BATTLE_OUR_MINIMAX_ENGINE_CHOOSE_YOUR);
             } else if (previewMode == 2) {
-                mHead = tiengViet ? "MÁY ĐẤU DEMO" : "DEMO MATCH";
-                mDesc = tiengViet
-                    ? "Xem hai kỳ thủ AI tự động\nđối đầu và phân tích các\nthế trận kinh điển."
-                    : "Watch two AI engines play\nautonomously in real time.\nStudy classic endgames.";
+                mHead = Loc::tr(UiText::DEMO_MATCH_2);
+                mDesc = Loc::tr(UiText::WATCH_TWO_AI_ENGINES_PLAY_AUTONOMOUSLY);
             } else {
-                mHead = tiengViet ? "CÀI ĐẶT HỆ THỐNG" : "GAME SETTINGS";
-                mDesc = tiengViet
-                    ? "Tùy chỉnh âm lượng BGM/SFX,\ngiao diện bàn cờ, quân cờ,\nngôn ngữ và phím điều khiển."
-                    : "Configure sound & BGM volume,\nboard theme, piece styles,\nlanguages and keybindings.";
+                mHead = Loc::tr(UiText::GAME_SETTINGS);
+                mDesc = Loc::tr(UiText::CONFIGURE_SOUND_BGM_VOLUME_BOARD_THEME);
             }
 
             drawParchmentHeader(mHead, rightCenterX, 474.0f, 20, true);
@@ -1312,8 +1227,8 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
 
             for (int i = 0; i < 3; ++i) {
                 float slotY = 252.0f + static_cast<float>(i) * 82.0f;
-                std::string headerStr = (tiengViet ? "Ô LƯU " : "SAVE SLOT ") + std::to_string(i + 1);
-                std::string descStr = getSlotInfoStr ? getSlotInfoStr(i, 0) : (tiengViet ? "(Ô lưu trống)" : "(Empty slot)");
+                std::string headerStr = (Loc::tr(UiText::SAVE_SLOT)) + std::to_string(i + 1);
+                std::string descStr = getSlotInfoStr ? getSlotInfoStr(i, 0) : (Loc::tr(UiText::EMPTY_SLOT));
                 std::string subStr = getSlotInfoStr ? getSlotInfoStr(i, 1) : "";
                 bool hasSub = !subStr.empty();
 
@@ -1355,7 +1270,7 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
 
             sf::Text lHint;
             lHint.setFont(fBold);
-            lHint.setString(toUtf8(tiengViet ? "Chọn ô lưu rồi bấm Vào Ván" : "Pick a slot then click Load"));
+            lHint.setString(toUtf8(Loc::tr(UiText::PICK_A_SLOT_THEN_CLICK_LOAD)));
             lHint.setCharacterSize(14);
             lHint.setStyle(sf::Text::Bold);
             lHint.setFillColor(sf::Color(235, 210, 160));
@@ -1370,9 +1285,9 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
 
             if (settingsSubTab == 0) { // Audio
                 const std::vector<std::string> audioLabels = {
-                    tiengViet ? "Âm tổng" : "Master Vol",
-                    tiengViet ? "Nhạc nền" : "Music BGM",
-                    tiengViet ? "Hiệu ứng" : "Sound FX"
+                    Loc::tr(UiText::MASTER_VOL),
+                    Loc::tr(UiText::MUSIC_BGM),
+                    Loc::tr(UiText::SOUND_FX)
                 };
 
                 float curVols[3] = {
@@ -1427,7 +1342,7 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
                     float toggleY = rowY;
                     float toggleW = 46.0f;
                     float toggleH = 24.0f;
-                    const sf::Texture& tTex = curToggles[i] ? assets.toggleOn : assets.toggleOff;
+                    const sf::Texture& tTex = curToggles[i] ? assetMgr.texture(TextureId::TB_TOGGLE_03A) : assetMgr.texture(TextureId::TB_TOGGLE_03B);
                     if (tTex.getSize().x > 0) {
                         sf::Sprite spToggle(tTex);
                         spToggle.setPosition(toggleX, toggleY);
@@ -1446,11 +1361,11 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
                     float barY = rowY + 28.0f;
                     float barW = 170.0f;
                     float barH = 10.0f;
-                    if (assets.bar.getSize().x > 0) {
-                        sf::Sprite spBar(assets.bar);
+                    if (assetMgr.texture(TextureId::TB_BAR_01A).getSize().x > 0) {
+                        sf::Sprite spBar(assetMgr.texture(TextureId::TB_BAR_01A));
                         spBar.setPosition(barX, barY);
-                        spBar.setScale(barW / static_cast<float>(assets.bar.getSize().x),
-                                       barH / static_cast<float>(assets.bar.getSize().y));
+                        spBar.setScale(barW / static_cast<float>(assetMgr.texture(TextureId::TB_BAR_01A).getSize().x),
+                                       barH / static_cast<float>(assetMgr.texture(TextureId::TB_BAR_01A).getSize().y));
                         window.draw(spBar);
                     } else {
                         sf::RectangleShape rBar(sf::Vector2f(barW, barH));
@@ -1461,11 +1376,11 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
 
                     float fillW = std::max(0.0f, (barW - 4.0f) * (curVols[i] / 100.0f));
                     if (fillW > 2.0f) {
-                        if (assets.fill.getSize().x > 0) {
-                            sf::Sprite spFill(assets.fill);
+                        if (assetMgr.texture(TextureId::TB_FILL_01A).getSize().x > 0) {
+                            sf::Sprite spFill(assetMgr.texture(TextureId::TB_FILL_01A));
                             spFill.setPosition(barX + 2.0f, barY + 2.0f);
-                            spFill.setScale(fillW / static_cast<float>(assets.fill.getSize().x),
-                                           (barH - 4.0f) / static_cast<float>(assets.fill.getSize().y));
+                            spFill.setScale(fillW / static_cast<float>(assetMgr.texture(TextureId::TB_FILL_01A).getSize().x),
+                                           (barH - 4.0f) / static_cast<float>(assetMgr.texture(TextureId::TB_FILL_01A).getSize().y));
                             window.draw(spFill);
                         } else {
                             sf::RectangleShape rFill(sf::Vector2f(fillW, barH - 4.0f));
@@ -1477,11 +1392,11 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
 
                     float handleX = barX + barW * (curVols[i] / 100.0f) - 7.0f;
                     float handleY = barY - 5.0f;
-                    if (assets.handle.getSize().x > 0) {
-                        sf::Sprite spHandle(assets.handle);
+                    if (assetMgr.texture(TextureId::TB_HANDLE_03A).getSize().x > 0) {
+                        sf::Sprite spHandle(assetMgr.texture(TextureId::TB_HANDLE_03A));
                         spHandle.setPosition(handleX, handleY);
-                        spHandle.setScale(14.0f / static_cast<float>(assets.handle.getSize().x),
-                                          20.0f / static_cast<float>(assets.handle.getSize().y));
+                        spHandle.setScale(14.0f / static_cast<float>(assetMgr.texture(TextureId::TB_HANDLE_03A).getSize().x),
+                                          20.0f / static_cast<float>(assetMgr.texture(TextureId::TB_HANDLE_03A).getSize().y));
                         window.draw(spHandle);
                     } else {
                         sf::CircleShape cHandle(7.0f);
@@ -1497,14 +1412,14 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
                 float chkRowY = 478.0f;
                 sf::Text chkLabel;
                 chkLabel.setFont(fBold);
-                chkLabel.setString(toUtf8(tiengViet ? "Báo chiếu" : "Check Alert"));
+                chkLabel.setString(toUtf8(Loc::tr(UiText::CHECK_ALERT)));
                 chkLabel.setCharacterSize(16);
                 chkLabel.setStyle(sf::Text::Bold);
                 chkLabel.setFillColor(sf::Color(35, 18, 10));
                 chkLabel.setPosition(657.0f, chkRowY);
                 window.draw(chkLabel);
 
-                std::string chkStr = getSettingStatusStr ? getSettingStatusStr(9) : (tiengViet ? "BẬT" : "ON");
+                std::string chkStr = getSettingStatusStr ? getSettingStatusStr(9) : (Loc::tr(UiText::ON));
                 bool chkOn = (chkStr == "BẬT" || chkStr == "ON");
 
                 sf::RectangleShape rChkBadge(sf::Vector2f(44.0f, 24.0f));
@@ -1525,7 +1440,7 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
                 chkValText.setPosition(862.0f, chkRowY + 12.0f);
                 window.draw(chkValText);
 
-                const sf::Texture& chkTex = chkOn ? assets.toggleOn : assets.toggleOff;
+                const sf::Texture& chkTex = chkOn ? assetMgr.texture(TextureId::TB_TOGGLE_03A) : assetMgr.texture(TextureId::TB_TOGGLE_03B);
                 if (chkTex.getSize().x > 0) {
                     sf::Sprite spToggle(chkTex);
                     spToggle.setPosition(896.0f, chkRowY);
@@ -1537,7 +1452,7 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
             else if (settingsSubTab == 1) { // Graphics
                 sf::Text gNote;
                 gNote.setFont(fBold);
-                gNote.setString(toUtf8(tiengViet ? "Phong cách Á Đông\n16-bit Cổ Phong" : "16-bit Oriental\nPavilion Aesthetic"));
+                gNote.setString(toUtf8(Loc::tr(UiText::T_16_BIT_ORIENTAL_PAVILION_AESTHETIC)));
                 gNote.setCharacterSize(16);
                 gNote.setStyle(sf::Text::Bold);
                 gNote.setFillColor(sf::Color(35, 18, 10));
@@ -1548,23 +1463,16 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
                 window.draw(gNote);
             }
             else if (settingsSubTab == 3) { // Controls
-                drawParchmentHeader(tiengViet ? "ĐIỀU KHIỂN" : "BOARD CONTROLS", 657.0f, 308.0f, 20, false);
+                drawParchmentHeader(Loc::tr(UiText::BOARD_CONTROLS), 657.0f, 308.0f, 20, false);
 
                 sf::RectangleShape div(sf::Vector2f(296.0f, 2.0f));
                 div.setPosition(657.0f, 336.0f);
                 div.setFillColor(sf::Color(45, 25, 15, 150));
                 window.draw(div);
 
-                const std::vector<std::string> ctrlItems = tiengViet ? std::vector<std::string>{
-                    "• Di chuyển: WASD / Mũi tên",
-                    "• Chọn / Hạ cờ: Enter / Space",
-                    "• Hủy / Quay lại: ESC",
-                    "• Hoàn tác: Ctrl + Z"
-                } : std::vector<std::string>{
-                    "• Move: WASD / Arrows",
-                    "• Select / Drop: Enter / Space",
-                    "• Deselect / Back: ESC",
-                    "• Undo Move: Ctrl + Z"
+                const std::vector<std::string> ctrlItems = {
+                    Loc::tr(UiText::CTRL_HELP_MOVE), Loc::tr(UiText::CTRL_HELP_SELECT),
+                    Loc::tr(UiText::CTRL_HELP_BACK), Loc::tr(UiText::CTRL_HELP_UNDO)
                 };
 
                 for (size_t i = 0; i < ctrlItems.size(); ++i) {
@@ -1580,7 +1488,7 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
 
                 sf::Text promptTxt;
                 promptTxt.setFont(fBold);
-                promptTxt.setString(toUtf8(tiengViet ? "Chọn bộ phím nhanh:" : "Select key preset:"));
+                promptTxt.setString(toUtf8(Loc::tr(UiText::SELECT_KEY_PRESET)));
                 promptTxt.setCharacterSize(16);
                 promptTxt.setStyle(sf::Text::Bold);
                 promptTxt.setFillColor(sf::Color(175, 25, 20));
@@ -1596,11 +1504,11 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
             drawEbonyOrFallback(sf::FloatRect(645.0f, 296.0f, 320.0f, 370.0f), OrientalPanelStyle::PARCHMENT_SCROLL);
 
             if (infoSubTab == 0) {
-                drawParchmentHeader(tiengViet ? "ĐỒ ÁN OOP 2026" : "OOP PROJECT 2026", 657.0f, 308.0f, 20, false);
+                drawParchmentHeader(Loc::tr(UiText::OOP_PROJECT_2026), 657.0f, 308.0f, 20, false);
 
                 sf::Text h2;
                 h2.setFont(fBold);
-                h2.setString(toUtf8(tiengViet ? "ĐH KHTN ĐHQG-HCM" : "HCMUS - VNUHCM"));
+                h2.setString(toUtf8(Loc::tr(UiText::HCMUS_VNUHCM)));
                 h2.setCharacterSize(16);
                 h2.setStyle(sf::Text::Bold);
                 h2.setFillColor(sf::Color(35, 18, 10));
@@ -1612,20 +1520,11 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
                 div.setFillColor(sf::Color(45, 25, 15, 150));
                 window.draw(div);
 
-                drawParchmentHeader(tiengViet ? "MẪU THIẾT KẾ:" : "DESIGN PATTERNS:", 657.0f, 372.0f, 18, false);
+                drawParchmentHeader(Loc::tr(UiText::DESIGN_PATTERNS), 657.0f, 372.0f, 18, false);
 
-                const std::vector<std::string> patterns = tiengViet ? std::vector<std::string>{
-                    "1. State: Luồng ván & menu",
-                    "2. Command: Undo / Redo",
-                    "3. Strategy: AI Alpha-Beta",
-                    "4. Factory: 7 loại quân cờ",
-                    "5. Singleton: Âm & Cài đặt"
-                } : std::vector<std::string>{
-                    "1. State: Menu & game flow",
-                    "2. Command: Undo / Redo",
-                    "3. Strategy: AI Alpha-Beta",
-                    "4. Factory: 7 piece classes",
-                    "5. Singleton: Audio/Config"
+                const std::vector<std::string> patterns = {
+                    Loc::tr(UiText::PATTERN_STATE), Loc::tr(UiText::PATTERN_COMMAND), Loc::tr(UiText::PATTERN_STRATEGY),
+                    Loc::tr(UiText::PATTERN_FACTORY), Loc::tr(UiText::PATTERN_SINGLETON)
                 };
 
                 for (size_t i = 0; i < patterns.size(); ++i) {
@@ -1650,29 +1549,17 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
                 techTxt.setPosition(rightCenterX, 616.0f);
                 window.draw(techTxt);
             } else {
-                drawParchmentHeader(tiengViet ? "LUẬT 7 QUÂN CỜ" : "XIANGQI RULES", 657.0f, 308.0f, 20, false);
+                drawParchmentHeader(Loc::tr(UiText::XIANGQI_RULES), 657.0f, 308.0f, 20, false);
 
                 sf::RectangleShape div(sf::Vector2f(296.0f, 2.0f));
                 div.setPosition(657.0f, 336.0f);
                 div.setFillColor(sf::Color(45, 25, 15, 150));
                 window.draw(div);
 
-                const std::vector<std::string> rules = tiengViet ? std::vector<std::string>{
-                    "• TƯỚNG: 1 ô Cung; cấm lộ mặt.",
-                    "• SĨ: Chéo 1 ô trong Cung.",
-                    "• TƯỢNG: Chéo 2 ô, không sang sông.",
-                    "• XE: Ngang dọc khi trống.",
-                    "• PHÁO: Nhảy qua 1 ngòi để ăn.",
-                    "• MÃ: Chữ L; bị cản chân.",
-                    "• TỐT: Tiến 1; qua sông đi ngang."
-                } : std::vector<std::string>{
-                    "• KING: 1 step in Palace.",
-                    "• ADVISOR: 1 diag in Palace.",
-                    "• ELEPHANT: 2 diag, own side.",
-                    "• CHARIOT: Straight lines.",
-                    "• CANNON: Jump 1 to capture.",
-                    "• HORSE: L-move; blockable.",
-                    "• SOLDIER: Fwd; side past river."
+                const std::vector<std::string> rules = {
+                    Loc::tr(UiText::RULE_KING), Loc::tr(UiText::RULE_ADVISOR), Loc::tr(UiText::RULE_ELEPHANT),
+                    Loc::tr(UiText::RULE_CHARIOT), Loc::tr(UiText::RULE_CANNON), Loc::tr(UiText::RULE_HORSE),
+                    Loc::tr(UiText::RULE_SOLDIER)
                 };
 
                 for (size_t i = 0; i < rules.size(); ++i) {
@@ -1702,9 +1589,9 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
             exitRing.setPosition(rightCenterX, 320.0f);
             window.draw(exitRing);
 
-            if (assets.iconExit.getSize().x > 0) {
-                sf::Sprite ic(assets.iconExit);
-                sf::Vector2u isz = assets.iconExit.getSize();
+            if (assetMgr.texture(TextureId::TB_ICON_CROSS_01A).getSize().x > 0) {
+                sf::Sprite ic(assetMgr.texture(TextureId::TB_ICON_CROSS_01A));
+                sf::Vector2u isz = assetMgr.texture(TextureId::TB_ICON_CROSS_01A).getSize();
                 ic.setOrigin(isz.x / 2.0f, isz.y / 2.0f);
                 ic.setPosition(rightCenterX, 320.0f);
                 ic.setScale(1.4f, 1.4f);
@@ -1713,9 +1600,7 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
 
             sf::Text eTxt;
             eTxt.setFont(fBold);
-            std::string q = tiengViet
-                ? "Bạn chắc chắn muốn thoát?\nThiết lập đã lưu sẽ được giữ."
-                : "Are you sure you want to exit?\nSaved settings will be kept.";
+            std::string q = Loc::tr(UiText::ARE_YOU_SURE_YOU_WANT_TO_EXIT_SAVED);
             eTxt.setString(toUtf8(q));
             eTxt.setCharacterSize(17);
             eTxt.setStyle(sf::Text::Bold);
@@ -1746,8 +1631,8 @@ void Menu::draw(sf::RenderWindow& window, bool tiengViet) {
     sf::Text footerTxt;
     footerTxt.setFont(fBold);
     std::string footerPrompt = (isBookClosed || bookProgress < 0.7f)
-        ? (tiengViet ? "W/S: Di chuyển   |   Enter: Chọn   |   ESC: Quay lại" : "W/S: Navigate   |   Enter: Select   |   ESC: Back")
-        : (tiengViet ? "W/S: Lên/Xuống   |   A/D: Đổi bảng   |   Enter: Chọn   |   ESC: Quay lại" : "W/S: Navigate   |   A/D: Switch Panel   |   Enter: Select   |   ESC: Back");
+        ? (Loc::tr(UiText::W_S_NAVIGATE_ENTER_SELECT_ESC_BACK))
+        : (Loc::tr(UiText::W_S_NAVIGATE_A_D_SWITCH_PANEL_ENTER));
     footerTxt.setString(toUtf8(footerPrompt));
     footerTxt.setCharacterSize(14);
     footerTxt.setStyle(sf::Text::Bold);

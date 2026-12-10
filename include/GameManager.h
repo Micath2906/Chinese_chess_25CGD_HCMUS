@@ -301,30 +301,14 @@ private:
     TitleSubMenu titleSubMenu = TitleSubMenu::MAIN_START;
     int titleMenuIndex = 0;
 
-    bool titleBtnStartHovered = false;
-    bool titleBtnSettingsHovered = false;
-    bool titleBtnSoundHovered = false;
-    bool titleBtnInfoHovered = false;
-    sf::FloatRect titleStartRect;
-    sf::FloatRect titleSettingsRect;
-    sf::FloatRect titleSoundRect;
-    sf::FloatRect titleInfoRect;
-
-    // Submenu 1: Play & Load
-    bool titleBtnPlayHovered = false;
-    bool titleBtnLoadHovered = false;
-    bool titleBtnBackHovered = false;
-    sf::FloatRect titleBtnPlayRect;
-    sf::FloatRect titleBtnLoadRect;
-    sf::FloatRect titleBtnBackRect;
-
-    // Submenu 2: Game Modes (PvP & PvAI)
-    bool titleBtnPvpHovered = false;
-    bool titleBtnPvaiHovered = false;
-    bool titleBtnModeBackHovered = false;
-    sf::FloatRect titleBtnPvpRect;
-    sf::FloatRect titleBtnPvaiRect;
-    sf::FloatRect titleBtnModeBackRect;
+    // Nút màn hình tiêu đề: dùng chung lớp Button (vị trí, hover, click, phím Enter).
+    // Phần vẽ riêng (ấn triện, cờ hiệu) chỉ đọc vị trí / trạng thái hover từ các Button này.
+    enum class TitleBtn { START, PLAY, LOAD, BACK, PVP, PVAI, MODE_BACK, SETTINGS, SOUND, INFO, COUNT };
+    std::vector<std::unique_ptr<Button>> titleButtons;
+    Button& titleBtn(TitleBtn b) { return *titleButtons[static_cast<size_t>(b)]; }
+    std::vector<TitleBtn> titleNutMenuCon() const;   // nút của menu con hiện tại, theo thứ tự phím Lên/Xuống
+    std::vector<TitleBtn> titleNutDangHien() const;  // 3 nút góc + nút menu con
+    void khoiTaoTitleButtons();
 
 public:
     GameManager();
@@ -449,6 +433,7 @@ private:
     void veTitleScreen();
     void xuLyClickTitleScreen(const sf::Vector2i& viTri);
     void capNhatHoverTitleScreen(const sf::Vector2i& viTri);
+    void chuyenTitleSubMenu(TitleSubMenu sub);
     void veMenuChinh();
     void vePlaySubmenu();
     void veLoadMenu();

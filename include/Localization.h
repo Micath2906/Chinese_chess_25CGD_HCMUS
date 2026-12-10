@@ -2,6 +2,8 @@
 #include <SFML/System/String.hpp>
 #include <string>
 #include <vector>
+#include <initializer_list>
+#include "UiText.h"
 
 inline sf::String toUtf8(const std::string& str) {
     return sf::String::fromUtf8(str.begin(), str.end());
@@ -203,6 +205,23 @@ public:
     static sf::String getUtf8(LocKey key) {
         std::string s = get(key);
         return sf::String::fromUtf8(s.begin(), s.end());
+    }
+    // Chuỗi giao diện trong bảng UiText (include/UiText.h), theo ngôn ngữ hiện tại.
+    static const char* tr(UiText id) {
+        const UiTextEntry& e = kUiText[static_cast<std::size_t>(id)];
+        return (currentLang == Language::TIENG_VIET) ? e.vi : e.en;
+    }
+    static sf::String trUtf8(UiText id) { return toUtf8(tr(id)); }
+    // Chuỗi có tham số: "{0}", "{1}"... được thay lần lượt bằng args.
+    static std::string fmt(UiText id, std::initializer_list<std::string> args) {
+        std::string s = tr(id);
+        std::size_t i = 0;
+        for (const auto& a : args) {
+            const std::string tag = "{" + std::to_string(i++) + "}";
+            for (std::size_t pos = s.find(tag); pos != std::string::npos; pos = s.find(tag, pos + a.size()))
+                s.replace(pos, tag.size(), a);
+        }
+        return s;
     }
     static std::string getCharName(int index);
     static std::string getCharDesc(int index);

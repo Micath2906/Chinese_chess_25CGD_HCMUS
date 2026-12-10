@@ -21,62 +21,8 @@ enum class MenuSection {
     EXIT = 4
 };
 
-struct MenuAssets {
-    sf::Texture cleanBg;          // assets/background.png
-    sf::Texture frameNormal;      // UI_TravelBook_Frame01a.png
-    sf::Texture frameHover;       // UI_TravelBook_FrameSelect01a.png
-    sf::Texture framePressed;     // UI_TravelBook_FrameSelect01b.png
-    sf::Texture marker;           // UI_TravelBook_Marker01a.png
-    sf::Texture decLine;          // UI_TravelBook_Line01a.png
-
-    // Menu icons
-    sf::Texture iconPlay;         // UI_TravelBook_IconPlay01a.png
-    sf::Texture iconLoad;         // UI_TravelBook_IconRestart01a.png
-    sf::Texture iconSettings;     // UI_TravelBook_IconGear01a.png
-    sf::Texture iconInfo;         // UI_TravelBook_IconStar01a.png
-    sf::Texture iconExit;         // UI_TravelBook_IconCross01a.png
-    sf::Texture iconArrow;        // UI_TravelBook_IconArrow01a.png
-
-    // Controls
-    sf::Texture bar;              // UI_TravelBook_Bar01a.png
-    sf::Texture fill;             // UI_TravelBook_Fill01a.png
-    sf::Texture handle;           // UI_TravelBook_Handle03a.png
-    sf::Texture buttonValue;      // UI_TravelBook_ButtonValue01a.png
-    sf::Texture toggleOn;         // UI_TravelBook_Toggle03a.png
-    sf::Texture toggleOff;        // UI_TravelBook_Toggle03b.png
-    sf::Texture padLB;            // UI_TravelBook_GamepadLB01a.png
-    sf::Texture padRB;            // UI_TravelBook_GamepadRB01a.png
-    sf::Texture padL;             // UI_TravelBook_GamepadL01a.png
-    sf::Texture padB;             // UI_TravelBook_GamepadB01a.png
-    sf::Texture padA;             // UI_TravelBook_GamepadA01a.png
-    sf::Texture slotBg;           // UI_TravelBook_Slot01a.png
-
-    // Cursor and background
-    sf::Texture cursorNormal;     // UI_TravelBook_Cursor01c.png
-    sf::Texture cursorPressed;    // UI_TravelBook_Cursor01d.png
-    sf::Texture selectCorners;    // UI_TravelBook_Select01a.png
-    sf::Texture playBg;           // assets/background play.jpg
-
-    sf::Font fontEn;              // PixeloidSans.ttf (Regular)
-    sf::Font fontEnBold;          // PixeloidSansBold.ttf (Bold)
-    sf::Font fontVn;              // arial.ttf / segoeui.ttf (Full Vietnamese Unicode)
-    sf::Font fontVnBold;          // arialbd.ttf / arial.ttf (Full Vietnamese Unicode Bold)
-    bool fontEnLoaded = false;
-    bool fontEnBoldLoaded = false;
-    bool fontVnLoaded = false;
-    bool fontVnBoldLoaded = false;
-
-    sf::Font vnFont;              // Compatibility
-    sf::Font globalFont;          // Compatibility
-    sf::Font fontBold;            // Compatibility
-    bool vnFontLoaded = false;
-    bool fontLoaded = false;
-    bool fontBoldLoaded = false;
-
-    MenuAssets();
-};
-
-MenuAssets& getMenuAssets();
+// Tài nguyên của menu (font, texture) lấy trực tiếp từ AssetManager — không còn bản sao riêng.
+// getMenuFont() chỉ là lối tắt tới AssetManager::get().getFont().
 sf::Font& getMenuFont(bool tiengViet, bool bold = false);
 
 // Draw selection corners
@@ -90,7 +36,8 @@ private:
     bool hovered;
     bool enabled;
     bool selected;
-    unsigned int baseCharSize;
+    unsigned int baseCharSize = 18;  // cỡ chữ gốc; canGiuaText() co từ cỡ này khi nhãn dài
+    sf::String labelText;            // nhãn gốc (chưa ngắt dòng)
 
     sf::Color colorNormal;
     sf::Color colorHover;
@@ -152,7 +99,8 @@ public:
 
     sf::Vector2f getPosition() const { return shape.getPosition(); }
     sf::Vector2f getSize() const { return shape.getSize(); }
-    std::string getLabel() const { return text.getString(); }
+    // Nhãn gốc dạng UTF-8 (không có ký tự xuống dòng do tự ngắt dòng)
+    std::string getLabel() const { auto u = labelText.toUtf8(); return std::string(u.begin(), u.end()); }
     bool isHovered() const { return hovered; }
     void setHovered(bool hov) {
         hovered = hov;
