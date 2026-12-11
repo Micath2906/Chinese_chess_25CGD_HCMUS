@@ -208,6 +208,18 @@ void GameManager::khoiTao() {
     inputAiPlayerName->setValue("Player");
     inputAiPlayerName->setParchmentStyle(true);
 
+    inputOnlineName = std::make_unique<TextInput>(280.0f, 210.0f, 240.0f, 36.0f, font, "Player", 14);
+    inputOnlineName->setValue("Player");
+    inputOnlineName->setParchmentStyle(true);
+
+    inputOnlineIp = std::make_unique<TextInput>(280.0f, 340.0f, 240.0f, 36.0f, font, "127.0.0.1", 22);
+    inputOnlineIp->setValue("127.0.0.1");
+    inputOnlineIp->setParchmentStyle(true);
+
+    inputOnlinePort = std::make_unique<TextInput>(280.0f, 395.0f, 160.0f, 36.0f, font, "54000", 6);
+    inputOnlinePort->setValue("54000");
+    inputOnlinePort->setParchmentStyle(true);
+
     slotInfos.resize(3);
     capNhatThongTinSlots();
 
@@ -215,6 +227,8 @@ void GameManager::khoiTao() {
     khoiTaoDashboardSettings();
     khoiTaoNutTrongGame();
     khoiTaoNutPopup();
+    khoiTaoNutReplay();
+    khoiTaoOnlineSetupButtons();
 }
 
 void GameManager::capNhatFontTheoNgonNgu() {
@@ -225,17 +239,21 @@ void GameManager::capNhatFontTheoNgonNgu() {
 
     khoiTaoNutTrongGame();
     khoiTaoNutPopup();
+    khoiTaoNutReplay();
+    khoiTaoOnlineSetupButtons();
     if (inputP1Name) inputP1Name->setFont(font);
     if (inputP2Name) inputP2Name->setFont(font);
     if (inputAiPlayerName) inputAiPlayerName->setFont(font);
+    if (inputOnlineName) inputOnlineName->setFont(font);
+    if (inputOnlineIp) inputOnlineIp->setFont(font);
+    if (inputOnlinePort) inputOnlinePort->setFont(font);
     menuChinh.capNhatNutTrangPhai();
 }
 
 GameManager::~GameManager() {
     aiSearchToken++;
-    if (aiFuture.valid()) {
-        aiFuture.wait();
-    }
+    aiEngine.stop();
+    netManager.disconnect();
 }
 
 void GameManager::phatAmThanhKetThuc() {
@@ -1164,8 +1182,10 @@ void GameManager::khoiTaoNutPopup() {
     const float dh = 404.0f; // khung ôm sát bảng tổng kết + hàng nút
     const float dx = (1200.0f - dw) / 2.0f;
     const float dy = (800.0f - dh) / 2.0f;
-    const float pw = 168.0f;
+    const float pw = 132.0f;
     const float ph = 44.0f;
+    const float gap = 10.0f;
+    const float startX = dx + (dw - (pw * 4.0f + gap * 3.0f)) / 2.0f;
     const float py = dy + 322.0f;
 
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
@@ -1174,32 +1194,58 @@ void GameManager::khoiTaoNutPopup() {
     auto& assetMgr = AssetManager::get();
 
     // 1. Play Again
-    std::string againLabel = Loc::get(LocKey::PLAY_AGAIN) + " (Enter)";
-    auto btnAgain = std::make_unique<Button>(dx + 25.0f, py, pw, ph, againLabel, fBtn, [this]() {
+    std::string againLabel = Loc::get(LocKey::PLAY_AGAIN);
+    auto btnAgain = std::make_unique<Button>(startX, py, pw, ph, againLabel, fBtn, [this]() {
         soundManager.play(SoundType::CLICK);
-        batDauTroChoiMoi(cheDoChoi);
+        if (cheDoChoi == CheDoChoi::TRUC_TUYEN) {
+            netManager.disconnect();
+            khoiTaoOnlineSetupButtons();
+            trangThai = TrangThai::ONLINE_SETUP;
+        } else {
+            batDauTroChoiMoi(cheDoChoi);
+        }
     });
+    btnAgain->setCharacterSize(13);
     btnAgain->setColors(sf::Color(35, 125, 75, 245), sf::Color(45, 165, 95, 255), sf::Color(25, 95, 55, 255));
     btnAgain->setKind(TQ::ButtonKind::PRIMARY);
     if (assetMgr.texture(TextureId::TB_ICON_PLAY_01A).getSize().x > 0) btnAgain->setIcon(&assetMgr.texture(TextureId::TB_ICON_PLAY_01A));
     popupButtons.push_back(std::move(btnAgain));
 
-    // 2. View Board (Xem bàn cờ)
+    // 2. Match Replay (Xem lại)
+    std::string replayLabel = tiengViet ? "Xem lại (R)" : "Replay (R)";
+    auto btnReplay = std::make_unique<Button>(startX + (pw + gap), py, pw, ph, replayLabel, fBtn, [this]() {
+        soundManager.play(SoundType::CLICK);
+        tuDongLuuReplay();
+        ReplayRecord rec;
+        if (ReplayManager::loadReplay("replays/replay_1.rep", rec) && !rec.moves.empty()) {
+            batDauReplay(rec, true);
+        } else {
+            bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
+            hienToast(vi ? "Chưa có nước đi để xem lại!" : "No moves to replay!");
+        }
+    });
+    btnReplay->setCharacterSize(13);
+    btnReplay->setKind(TQ::ButtonKind::SECONDARY);
+    popupButtons.push_back(std::move(btnReplay));
+
+    // 3. View Board (Xem bàn cờ)
     std::string viewLabel = Loc::tr(UiText::VIEW_BOARD_V);
-    auto btnView = std::make_unique<Button>(dx + 216.0f, py, pw, ph, viewLabel, fBtn, [this]() {
+    auto btnView = std::make_unique<Button>(startX + (pw + gap) * 2.0f, py, pw, ph, viewLabel, fBtn, [this]() {
         soundManager.play(SoundType::CLICK);
         xemBanCoSauKetThuc = true;
     });
-    btnView->setColors(sf::Color(45, 95, 140, 245), sf::Color(60, 125, 180, 255), sf::Color(30, 65, 100, 255));
+    btnView->setCharacterSize(13);
+    btnView->setKind(TQ::ButtonKind::BLUE);
     popupButtons.push_back(std::move(btnView));
 
-    // 3. Back to Main Menu
-    std::string backLabel = Loc::get(LocKey::BACK_MENU) + " (ESC)";
-    auto btnBack = std::make_unique<Button>(dx + 407.0f, py, pw, ph, backLabel, fBtn, [this]() {
+    // 4. Back to Main Menu
+    std::string backLabel = Loc::get(LocKey::BACK_MENU);
+    auto btnBack = std::make_unique<Button>(startX + (pw + gap) * 3.0f, py, pw, ph, backLabel, fBtn, [this]() {
         soundManager.play(SoundType::CLICK);
         quayLaiMenu();
     });
-    btnBack->setColors(sf::Color(140, 45, 45, 245), sf::Color(180, 60, 60, 255), sf::Color(105, 30, 30, 255));
+    btnBack->setCharacterSize(13);
+    btnBack->setKind(TQ::ButtonKind::DANGER);
     if (assetMgr.texture(TextureId::TB_ICON_CROSS_01A).getSize().x > 0) btnBack->setIcon(&assetMgr.texture(TextureId::TB_ICON_CROSS_01A));
     popupButtons.push_back(std::move(btnBack));
 }
@@ -1440,12 +1486,19 @@ void GameManager::batDauPvai() {
     hienToast(msg);
 }
 
-void GameManager::batDauTroChoiMoi(CheDoChoi cheDo) {
+void GameManager::batDauTroChoiMoi(CheDoChoi cheDo, unsigned int coUpSeedOverride) {
     cheDoChoi = cheDo;
+    dangXemReplay = false;
+    replayAutoPlay = false;
+    daLuuReplayTranNay = false;
+
     if (cheDo == CheDoChoi::DEMO_2XE_2VOI) {
         banCo.khoiTao2XeVa2Voi();
         viTriConTro = sf::Vector2i(9, 0);
         hienToast(Loc::get(LocKey::PLAY_DEMO));
+    } else if (chonCheDoCoUp) {
+        banCo.khoiTaoCoUp(coUpSeedOverride);
+        viTriConTro = sf::Vector2i(9, 4);
     } else {
         banCo.lamMoi();
         viTriConTro = sf::Vector2i(9, 4);
@@ -1453,6 +1506,9 @@ void GameManager::batDauTroChoiMoi(CheDoChoi cheDo) {
 
     quanDangChon = nullptr;
     cacNuocDiHopLe.clear();
+    moveAnim = PieceMoveAnim();
+    captureBurst = CaptureBurstEffect();
+    captureSparks.clear();
     trangThai = TrangThai::DANG_CHOI;
     hienMenuPopUp = false;
     hienPopupXinHoa = false;
@@ -1470,6 +1526,7 @@ void GameManager::batDauTroChoiMoi(CheDoChoi cheDo) {
     dtClock.restart();
     
     aiSearchToken++;
+    aiEngine.cancel();
     aiDangSuyNghi = false;
     thoiGianChoAI = 0.0f;
     lyDoKetThuc = "";
@@ -1634,7 +1691,7 @@ void GameManager::chay() {
                        (trangThai == TrangThai::LOAD_MENU && trangThaiTruocLoad == TrangThai::DANG_CHOI);
         soundManager.switchToTrack(inMatch ? BgmTrack::MATCH : BgmTrack::MENU);
         
-        if (trangThai == TrangThai::DANG_CHOI && !banCo.getKetThuc() && !hienMenuPopUp) {
+        if (trangThai == TrangThai::DANG_CHOI && !dangXemReplay && !banCo.getKetThuc() && !hienMenuPopUp) {
             // Immediate checkmate or stalemate safeguard
             if (!banCo.coNuocDiHopLe(banCo.getLuotChoi())) {
                 banCo.setKetThuc(true);
@@ -1660,6 +1717,7 @@ void GameManager::chay() {
                     soundManager.play(SoundType::VICTORY);
                     khoiTaoVictoryParticles();
                 }
+                tuDongLuuReplay();
                 khoiTaoNutPopup();
             } else {
                 capNhatDongHo(dt);
@@ -1668,6 +1726,16 @@ void GameManager::chay() {
                 }
             }
         }
+        if (trangThai == TrangThai::DANG_CHOI && !dangXemReplay && banCo.getKetThuc() && !daLuuReplayTranNay) {
+            tuDongLuuReplay();
+        }
+        if (trangThai == TrangThai::DANG_CHOI && dangXemReplay) {
+            capNhatReplay(dt);
+        }
+        if (trangThai == TrangThai::ONLINE_SETUP || (trangThai == TrangThai::DANG_CHOI && cheDoChoi == CheDoChoi::TRUC_TUYEN && !dangXemReplay)) {
+            capNhatMang(dt);
+        }
+        capNhatHieuUngDiChuyen(dt);
         
         if (toastTimer > 0.0f) {
             toastTimer -= dt;
@@ -1714,6 +1782,12 @@ void GameManager::xuLySuKien() {
     else if (trangThai == TrangThai::PVP_SETUP || trangThai == TrangThai::PVAI_SETUP) {
         for (auto& btn : playSetupButtons) btn->update(mousePos);
     }
+    else if (trangThai == TrangThai::ONLINE_SETUP) {
+        for (auto& btn : onlineSetupButtons) btn->update(mousePos);
+    }
+    else if (trangThai == TrangThai::REPLAY_MENU) {
+        for (auto& btn : replayMenuButtons) btn->update(mousePos);
+    }
     else if (trangThai == TrangThai::RANDOM_LUOT) {
         if (!isRandomRolling) {
             if (!rollFinished) {
@@ -1749,7 +1823,9 @@ void GameManager::xuLySuKien() {
     }
     else if (trangThai == TrangThai::INTRODUCTION_MENU) menuIntro.update(mousePos);
     else if (trangThai == TrangThai::DANG_CHOI) {
-        if (banCo.getKetThuc()) {
+        if (dangXemReplay) {
+            for (auto& btn : replayControlButtons) btn->update(mousePos);
+        } else if (banCo.getKetThuc()) {
             if (!xemBanCoSauKetThuc) {
                 for (auto& btn : popupButtons) btn->update(mousePos);
             }
@@ -1796,6 +1872,12 @@ void GameManager::xuLySuKien() {
             else if (trangThai == TrangThai::PVP_SETUP || trangThai == TrangThai::PVAI_SETUP) {
                 for (auto& btn : playSetupButtons) btn->update(mousePos);
             }
+            else if (trangThai == TrangThai::ONLINE_SETUP) {
+                for (auto& btn : onlineSetupButtons) btn->update(mousePos);
+            }
+            else if (trangThai == TrangThai::REPLAY_MENU) {
+                for (auto& btn : replayMenuButtons) btn->update(mousePos);
+            }
             else if (trangThai == TrangThai::RANDOM_LUOT) {
                 if (!isRandomRolling) {
                     if (!rollFinished) {
@@ -1830,7 +1912,9 @@ void GameManager::xuLySuKien() {
             }
             else if (trangThai == TrangThai::INTRODUCTION_MENU) menuIntro.update(mousePos);
             else if (trangThai == TrangThai::DANG_CHOI) {
-                if (banCo.getKetThuc()) {
+                if (dangXemReplay) {
+                    for (auto& btn : replayControlButtons) btn->update(mousePos);
+                } else if (banCo.getKetThuc()) {
                     for (auto& btn : popupButtons) btn->update(mousePos);
                 } else if (hienPopupXinHoa) {
                     if (btnAcceptDraw) btnAcceptDraw->update(mousePos);
@@ -1887,6 +1971,10 @@ void GameManager::xuLyTextEntered(sf::Uint32 unicode) {
             if (inputP1Name) inputP1Name->handleTextEntered(unicode);
             if (inputP2Name) inputP2Name->handleTextEntered(unicode);
         }
+    } else if (trangThai == TrangThai::ONLINE_SETUP) {
+        if (inputOnlineName) inputOnlineName->handleTextEntered(unicode);
+        if (inputOnlineIp) inputOnlineIp->handleTextEntered(unicode);
+        if (inputOnlinePort) inputOnlinePort->handleTextEntered(unicode);
     }
 }
 
@@ -1903,6 +1991,12 @@ void GameManager::xuLyClickChuot(const sf::Vector2i& viTri) {
     }
     else if (trangThai == TrangThai::PVP_SETUP || trangThai == TrangThai::PVAI_SETUP) {
         xuLyClickPlaySetup(viTri);
+    }
+    else if (trangThai == TrangThai::ONLINE_SETUP) {
+        xuLyClickOnlineSetup(viTri);
+    }
+    else if (trangThai == TrangThai::REPLAY_MENU) {
+        xuLyClickReplayMenu(viTri);
     }
     else if (trangThai == TrangThai::RANDOM_LUOT) {
         if (!isRandomRolling) {
@@ -1987,6 +2081,16 @@ void GameManager::xuLyClickChuot(const sf::Vector2i& viTri) {
         menuIntro.handleClick(viTri);
     }
     else if (trangThai == TrangThai::DANG_CHOI) {
+        if (dangXemReplay) {
+            for (auto& btn : replayControlButtons) {
+                if (btn->contains(viTri)) {
+                    btn->handleClick(viTri);
+                    return;
+                }
+            }
+            return;
+        }
+
         if (banCo.getKetThuc()) {
             if (xemBanCoSauKetThuc) {
                 xemBanCoSauKetThuc = false;
@@ -2053,6 +2157,9 @@ void GameManager::xuLyClickChuot(const sf::Vector2i& viTri) {
         if (clickNutInGame) return;
 
         if (cheDoChoi == CheDoChoi::VOI_MAY && banCo.getLuotChoi() != aiPlayerSide) {
+            return;
+        }
+        if (cheDoChoi == CheDoChoi::TRUC_TUYEN && banCo.getLuotChoi() != onlineLocalSide) {
             return;
         }
 
@@ -2278,6 +2385,51 @@ void GameManager::xuLyBanPhim(sf::Keyboard::Key key, bool ctrl) {
         return;
     }
 
+    if (trangThai == TrangThai::ONLINE_SETUP) {
+        bool focused = (inputOnlineName && inputOnlineName->isFocused()) ||
+                       (inputOnlineIp && inputOnlineIp->isFocused()) ||
+                       (inputOnlinePort && inputOnlinePort->isFocused());
+        if (focused) {
+            if (key == sf::Keyboard::Escape || key == sf::Keyboard::Return) {
+                if (inputOnlineName) inputOnlineName->setFocused(false);
+                if (inputOnlineIp) inputOnlineIp->setFocused(false);
+                if (inputOnlinePort) inputOnlinePort->setFocused(false);
+            }
+            return;
+        }
+        if (key == sf::Keyboard::Escape) {
+            soundManager.play(SoundType::CLICK);
+            netManager.disconnect();
+            trangThai = TrangThai::TITLE_SCREEN;
+            titleSubMenu = TitleSubMenu::MODE_SELECT;
+            titleMenuIndex = 2;
+        }
+        return;
+    }
+
+    if (trangThai == TrangThai::REPLAY_MENU) {
+        if (key == sf::Keyboard::Escape) {
+            soundManager.play(SoundType::CLICK);
+            trangThai = TrangThai::TITLE_SCREEN;
+            titleSubMenu = TitleSubMenu::PLAY_LOAD;
+            titleMenuIndex = 2;
+            return;
+        }
+        if (!savedReplays.empty()) {
+            if (key == sf::Keyboard::Up || key == sf::Keyboard::W) {
+                selectedReplaySlot = (selectedReplaySlot + static_cast<int>(savedReplays.size()) - 1) % static_cast<int>(savedReplays.size());
+                soundManager.play(SoundType::CLICK);
+            } else if (key == sf::Keyboard::Down || key == sf::Keyboard::S) {
+                selectedReplaySlot = (selectedReplaySlot + 1) % static_cast<int>(savedReplays.size());
+                soundManager.play(SoundType::CLICK);
+            } else if (key == sf::Keyboard::Return || key == sf::Keyboard::Space) {
+                soundManager.play(SoundType::CLICK);
+                batDauReplay(savedReplays[selectedReplaySlot], false);
+            }
+        }
+        return;
+    }
+
     if (trangThai == TrangThai::RANDOM_LUOT) {
         if (key == sf::Keyboard::Escape) {
             soundManager.play(SoundType::CLICK);
@@ -2346,6 +2498,10 @@ void GameManager::xuLyBanPhim(sf::Keyboard::Key key, bool ctrl) {
             return;
         }
         if (trangThai == TrangThai::DANG_CHOI) {
+            if (dangXemReplay) {
+                thoatReplay();
+                return;
+            }
             if (banCo.getKetThuc()) {
                 if (xemBanCoSauKetThuc) {
                     xemBanCoSauKetThuc = false;
@@ -2368,6 +2524,26 @@ void GameManager::xuLyBanPhim(sf::Keyboard::Key key, bool ctrl) {
 
     // 4. In game navigation and shortcuts
     if (trangThai == TrangThai::DANG_CHOI) {
+        if (dangXemReplay) {
+            if (key == sf::Keyboard::Right || key == sf::Keyboard::D) {
+                replayAutoPlay = false;
+                replayBuocTiep(true);
+            } else if (key == sf::Keyboard::Left || key == sf::Keyboard::A) {
+                replayAutoPlay = false;
+                replayBuocLui();
+            } else if (key == sf::Keyboard::Space) {
+                replayAutoPlay = !replayAutoPlay;
+                soundManager.play(SoundType::CLICK);
+                khoiTaoNutReplay();
+            } else if (key == sf::Keyboard::Home) {
+                replayAutoPlay = false;
+                replayVeDau();
+            } else if (key == sf::Keyboard::End) {
+                replayAutoPlay = false;
+                replayDenCuoi();
+            }
+            return;
+        }
         if (banCo.getKetThuc()) {
             if (xemBanCoSauKetThuc) {
                 xemBanCoSauKetThuc = false;
@@ -2379,9 +2555,24 @@ void GameManager::xuLyBanPhim(sf::Keyboard::Key key, bool ctrl) {
                 soundManager.play(SoundType::CLICK);
                 return;
             }
+            if (key == sf::Keyboard::R) {
+                soundManager.play(SoundType::CLICK);
+                tuDongLuuReplay();
+                ReplayRecord rec;
+                if (ReplayManager::loadReplay("replays/replay_1.rep", rec) && !rec.moves.empty()) {
+                    batDauReplay(rec, true);
+                }
+                return;
+            }
             if (key == sf::Keyboard::Return || key == sf::Keyboard::Space) {
                 soundManager.play(SoundType::CLICK);
-                batDauTroChoiMoi(cheDoChoi);
+                if (cheDoChoi == CheDoChoi::TRUC_TUYEN) {
+                    netManager.disconnect();
+                    khoiTaoOnlineSetupButtons();
+                    trangThai = TrangThai::ONLINE_SETUP;
+                } else {
+                    batDauTroChoiMoi(cheDoChoi);
+                }
                 return;
             }
             return;
@@ -2408,6 +2599,9 @@ void GameManager::xuLyBanPhim(sf::Keyboard::Key key, bool ctrl) {
             soundManager.play(SoundType::CLICK);
         } else if (keyConfig.isSelectKey(key)) {
             if (cheDoChoi == CheDoChoi::VOI_MAY && banCo.getLuotChoi() != aiPlayerSide) {
+                return;
+            }
+            if (cheDoChoi == CheDoChoi::TRUC_TUYEN && banCo.getLuotChoi() != onlineLocalSide) {
                 return;
             }
             if (quanDangChon == nullptr) {
@@ -2466,41 +2660,40 @@ void GameManager::capNhatDongHo(float dt) {
 }
 
 void GameManager::xuLyLuotAI(float dt) {
-    if (banCo.getKetThuc()) return;
+    if (banCo.getKetThuc() || dangXemReplay) return;
     
     Mau aiMau = (aiPlayerSide == Mau::DO) ? Mau::DEN : Mau::DO;
     if (banCo.getLuotChoi() != aiMau) return;
 
+    // Wait for ongoing player move animation to settle before launching AI move visually
     if (!aiDangSuyNghi) {
-        if (aiFuture.valid()) {
-            if (aiFuture.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) {
-                return; // Previous invalidated search still finishing in background
-            }
-            aiFuture.get();
-        }
         aiDangSuyNghi = true;
-        thoiGianChoAI = aiThinkRealistic ? 0.45f : 0.05f;
-        aiActiveToken = ++aiSearchToken;
-        BanCo boardSnapshot(banCo);
-        DoKho diff = aiDifficulty;
-        aiFuture = std::async(std::launch::async, [boardSnapshot, diff, aiMau]() mutable {
-            return ChessAI::timNuocDi(boardSnapshot, diff, aiMau);
-        });
+        thoiGianChoAI = aiThinkRealistic ? 0.38f : 0.04f;
+        aiActiveToken = aiEngine.requestMove(banCo, aiDifficulty, aiMau);
+        aiSearchToken = aiActiveToken;
         return;
     }
 
     thoiGianChoAI -= dt;
-    if (thoiGianChoAI <= 0.0f && aiFuture.valid() &&
-        aiFuture.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) {
+    NuocDi aiMove;
+    if (thoiGianChoAI <= 0.0f && !moveAnim.active && aiEngine.pollResult(aiMove, aiActiveToken)) {
         aiDangSuyNghi = false;
-        NuocDi aiMove = aiFuture.get();
         if (aiActiveToken != aiSearchToken) {
             return;
         }
         
         if (aiMove.hangBatDau != -1) {
-            bool anQuan = banCo.coQuanTai(aiMove.hangKetThuc, aiMove.cotKetThuc);
+            auto qDi = banCo.timQuan(aiMove.hangBatDau, aiMove.cotBatDau);
+            auto qBiAn = banCo.timQuan(aiMove.hangKetThuc, aiMove.cotKetThuc);
+            bool anQuan = (qBiAn != nullptr);
+            bool wasFlip = (qDi && qDi->getDangUp());
+            bool capFaceDown = (qBiAn && qBiAn->getDangUp());
+
             if (banCo.diChuyen(aiMove.hangBatDau, aiMove.cotBatDau, aiMove.hangKetThuc, aiMove.cotKetThuc)) {
+                batDauHieuUngNuocDi(aiMove.hangBatDau, aiMove.cotBatDau,
+                                    aiMove.hangKetThuc, aiMove.cotKetThuc,
+                                    qDi, qBiAn, wasFlip, capFaceDown);
+
                 if (anQuan) soundManager.play(SoundType::CAPTURE);
                 else soundManager.play(SoundType::MOVE);
 
@@ -2531,6 +2724,7 @@ void GameManager::xuLyLuotAI(float dt) {
                         khoiTaoDefeatParticles();
                         kichHoatRungManHinh(0.45f, 7.0f);
                     }
+                    tuDongLuuReplay();
                     khoiTaoNutPopup();
                 } else if (biChieu) {
                     if (checkAlarmSound) soundManager.play(SoundType::CHECK);
@@ -2548,6 +2742,7 @@ void GameManager::xuLyLuotAI(float dt) {
             }
             soundManager.play(SoundType::VICTORY);
             khoiTaoVictoryParticles();
+            tuDongLuuReplay();
             khoiTaoNutPopup();
         }
     }
@@ -2595,7 +2790,10 @@ void GameManager::diChuyenQuan(int hang, int cot) {
     }
 
     if (nuocDiDung) {
+        auto qDi = quanDangChon;
         bool anQuan = (quanDich != nullptr);
+        bool wasFlip = (qDi && qDi->getDangUp());
+        bool capFaceDown = (quanDich && quanDich->getDangUp());
         int hbd = quanDangChon->getHang();
         int cbd = quanDangChon->getCot();
 
@@ -2604,6 +2802,12 @@ void GameManager::diChuyenQuan(int hang, int cot) {
             cacNuocDiHopLe.clear();
             viTriNuocDiSai = sf::Vector2i(-1, -1);
             thoiGianNuocDiSai = 0.0f;
+
+            batDauHieuUngNuocDi(hbd, cbd, hang, cot, qDi, quanDich, wasFlip, capFaceDown);
+
+            if (cheDoChoi == CheDoChoi::TRUC_TUYEN) {
+                netManager.sendMove(hbd, cbd, hang, cot);
+            }
 
             if (anQuan) soundManager.play(SoundType::CAPTURE);
             else soundManager.play(SoundType::MOVE);
@@ -2640,6 +2844,7 @@ void GameManager::diChuyenQuan(int hang, int cot) {
                         khoiTaoVictoryParticles();
                     }
                 }
+                tuDongLuuReplay();
                 khoiTaoNutPopup();
             } else if (biChieu) {
                 if (checkAlarmSound) soundManager.play(SoundType::CHECK);
@@ -2696,21 +2901,25 @@ void GameManager::thucHienDauHang() {
 }
 
 void GameManager::thucHienDauHang(Mau mau) {
-    if (banCo.getKetThuc()) return;
+    if (banCo.getKetThuc() || dangXemReplay) return;
     if (cheDoChoi == CheDoChoi::VOI_MAY && mau != aiPlayerSide) {
         mau = aiPlayerSide;
+    }
+    if (cheDoChoi == CheDoChoi::TRUC_TUYEN) {
+        mau = onlineLocalSide;
+        netManager.sendSimple(NetMsgType::MSG_RESIGN);
     }
     banCo.dauHang(mau);
     loaiKetThuc = KetThucLyDo::DAU_HANG;
     std::string tenNguoi = (mau == Mau::DO) ? tenNguoiChoiDo : tenNguoiChoiDen;
-    bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
     if (mau == Mau::DO) {
         lyDoKetThuc = Loc::fmt(UiText::FMT_RESIGNED_RED, { tenNguoi });
     } else {
         lyDoKetThuc = Loc::fmt(UiText::FMT_RESIGNED_BLACK, { tenNguoi });
     }
-    bool playerLostToAi = (cheDoChoi == CheDoChoi::VOI_MAY && mau == aiPlayerSide);
-    if (playerLostToAi) {
+    bool localLost = (cheDoChoi == CheDoChoi::VOI_MAY && mau == aiPlayerSide) ||
+                     (cheDoChoi == CheDoChoi::TRUC_TUYEN && mau == onlineLocalSide);
+    if (localLost) {
         soundManager.play(SoundType::DEFEAT);
         khoiTaoDefeatParticles();
         kichHoatRungManHinh(0.35f, 5.0f);
@@ -2718,6 +2927,7 @@ void GameManager::thucHienDauHang(Mau mau) {
         soundManager.play(SoundType::VICTORY);
         khoiTaoVictoryParticles();
     }
+    tuDongLuuReplay();
     khoiTaoNutPopup();
 }
 
@@ -2726,7 +2936,14 @@ void GameManager::thucHienXinHoa() {
 }
 
 void GameManager::thucHienXinHoa(Mau mau) {
-    if (banCo.getKetThuc()) return;
+    if (banCo.getKetThuc() || dangXemReplay) return;
+    if (cheDoChoi == CheDoChoi::TRUC_TUYEN) {
+        netManager.sendSimple(NetMsgType::MSG_DRAW_OFFER);
+        bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
+        hienToast(vi ? "Đã gửi lời đề nghị hòa tới đối thủ!" : "Draw offer sent to opponent!");
+        soundManager.play(SoundType::CLICK);
+        return;
+    }
     nguoiXinHoa = mau;
     hienPopupXinHoa = true;
     soundManager.play(SoundType::CLICK);
@@ -2734,19 +2951,24 @@ void GameManager::thucHienXinHoa(Mau mau) {
 
 void GameManager::chapNhanHoa() {
     hienPopupXinHoa = false;
+    if (cheDoChoi == CheDoChoi::TRUC_TUYEN) {
+        netManager.sendSimple(NetMsgType::MSG_DRAW_ACCEPT);
+    }
     banCo.xinHoa();
     loaiKetThuc = KetThucLyDo::HOA_THOA_THUAN;
-    bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
     lyDoKetThuc = Loc::tr(UiText::BOTH_PLAYERS_AGREED_TO_A_DRAW);
     soundManager.play(SoundType::CLICK);
     khoiTaoVictoryParticles();
+    tuDongLuuReplay();
     khoiTaoNutPopup();
 }
 
 void GameManager::tuChoiHoa() {
     hienPopupXinHoa = false;
+    if (cheDoChoi == CheDoChoi::TRUC_TUYEN) {
+        netManager.sendSimple(NetMsgType::MSG_DRAW_DECLINE);
+    }
     soundManager.play(SoundType::CLICK);
-    bool vi = (Loc::getLanguage() == Language::TIENG_VIET);
     hienToast(Loc::tr(UiText::DRAW_OFFER_WAS_DECLINED));
 }
 
@@ -2761,6 +2983,12 @@ void GameManager::thucHienLoadGame() {
 }
 
 void GameManager::quayLaiMenu() {
+    aiSearchToken++;
+    aiEngine.cancel();
+    aiDangSuyNghi = false;
+    netManager.disconnect();
+    dangXemReplay = false;
+    replayAutoPlay = false;
     hienMenuPopUp = false;
     trangThai = TrangThai::TITLE_SCREEN;
     titleSubMenu = TitleSubMenu::MODE_SELECT;
@@ -2915,6 +3143,8 @@ void GameManager::ve() {
         } else if (trangThai == TrangThai::TITLE_SCREEN ||
                    trangThai == TrangThai::PVP_SETUP ||
                    trangThai == TrangThai::PVAI_SETUP ||
+                   trangThai == TrangThai::ONLINE_SETUP ||
+                   trangThai == TrangThai::REPLAY_MENU ||
                    trangThai == TrangThai::RANDOM_LUOT ||
                    trangThai == TrangThai::SETTINGS_MENU ||
                    trangThai == TrangThai::INTRODUCTION_MENU ||
@@ -2950,6 +3180,8 @@ void GameManager::ve() {
     if (trangThai == TrangThai::TITLE_SCREEN ||
         trangThai == TrangThai::PVP_SETUP ||
         trangThai == TrangThai::PVAI_SETUP ||
+        trangThai == TrangThai::ONLINE_SETUP ||
+        trangThai == TrangThai::REPLAY_MENU ||
         trangThai == TrangThai::RANDOM_LUOT ||
         trangThai == TrangThai::SETTINGS_MENU ||
         trangThai == TrangThai::INTRODUCTION_MENU ||
@@ -2977,6 +3209,10 @@ void GameManager::ve() {
         vePlaySubmenu();
     } else if (trangThai == TrangThai::PVP_SETUP || trangThai == TrangThai::PVAI_SETUP) {
         vePlaySetup();
+    } else if (trangThai == TrangThai::ONLINE_SETUP) {
+        veOnlineSetup();
+    } else if (trangThai == TrangThai::REPLAY_MENU) {
+        veReplayMenu();
     }
     else if (trangThai == TrangThai::RANDOM_LUOT) {
         veRandomLuot();
@@ -2988,19 +3224,24 @@ void GameManager::ve() {
     } else if (trangThai == TrangThai::INTRODUCTION_MENU) {
         veIntroMenu();
     } else if (trangThai == TrangThai::DANG_CHOI) {
-        // 1. Board, highlights, pieces, and keyboard cursor
+        // 1. Board, highlights, pieces, move/capture animations, and keyboard cursor
         veBanCoTruyenThong();
         veHighlights();
         veCacQuanCo();
-        veConTroBanPhim();
+        veHieuUngDiChuyen();
+        if (!dangXemReplay) {
+            veConTroBanPhim();
+        }
 
         // 2. Side player/history panels & turn/incense ribbon
         veThanhBenTrai();
         veThanhBenPhai();
         veThanhThongBao();
 
-        // 3. Modals
-        if (banCo.getKetThuc()) {
+        // 3. Modals or Replay Controls
+        if (dangXemReplay) {
+            veThanhDieuKhienReplay();
+        } else if (banCo.getKetThuc()) {
             veVictoryParticles();
             veDefeatParticles();
             vePopupKetThuc();
@@ -3612,96 +3853,160 @@ void GameManager::veHighlights() {
     }
 }
 
-void GameManager::veCacQuanCo() {
+void GameManager::veMotQuanCo(sf::Vector2f pos, const std::shared_ptr<QuanCo>& q,
+                              float scaleX, float scaleY, sf::Uint8 alpha,
+                              bool forceFaceDown, float shadowExtra) {
+    if (!q) return;
     float r = 29.0f;
     float targetDiameter = r * 2.0f;
+    bool isRed = (q->getMau() == Mau::DO);
+    bool faceDown = forceFaceDown || q->getDangUp();
+    float sx = std::max(0.05f, scaleX);
+    float sy = std::max(0.05f, scaleY);
 
+    if (faceDown) {
+        // Mặt úp (Cờ Úp): quân sơn mài đỏ son / chàm đậm với vòng đồng và dấu ấn bí ẩn
+        sf::CircleShape shadow(r + 2.0f);
+        shadow.setOrigin(r + 2.0f, r + 2.0f);
+        shadow.setScale(sx, sy);
+        shadow.setPosition(pos.x + 2.0f + shadowExtra * 0.5f, pos.y + 3.0f + shadowExtra);
+        shadow.setFillColor(sf::Color(10, 6, 4, static_cast<sf::Uint8>(alpha * 0.45f)));
+        window.draw(shadow);
+
+        sf::CircleShape outer(r + 2.0f);
+        outer.setOrigin(r + 2.0f, r + 2.0f);
+        outer.setScale(sx, sy);
+        outer.setPosition(pos);
+        outer.setFillColor(sf::Color(isRed ? 112 : 24, isRed ? 22 : 34, isRed ? 16 : 56, alpha));
+        outer.setOutlineThickness(1.5f);
+        outer.setOutlineColor(sf::Color(196, 154, 72, alpha));
+        window.draw(outer);
+
+        sf::CircleShape body(r - 2.0f);
+        body.setOrigin(r - 2.0f, r - 2.0f);
+        body.setScale(sx, sy);
+        body.setPosition(pos);
+        body.setFillColor(sf::Color(isRed ? 148 : 34, isRed ? 30 : 48, isRed ? 22 : 76, alpha));
+        body.setOutlineThickness(1.2f);
+        body.setOutlineColor(sf::Color(232, 196, 108, alpha));
+        window.draw(body);
+
+        sf::CircleShape inner(r - 7.5f);
+        inner.setOrigin(r - 7.5f, r - 7.5f);
+        inner.setScale(sx, sy);
+        inner.setPosition(pos);
+        inner.setFillColor(sf::Color::Transparent);
+        inner.setOutlineThickness(1.0f);
+        inner.setOutlineColor(sf::Color(232, 196, 108, static_cast<sf::Uint8>(alpha * 0.65f)));
+        window.draw(inner);
+
+        sf::Text qMark;
+        qMark.setFont(fontBold);
+        qMark.setString("?");
+        qMark.setCharacterSize(24);
+        qMark.setStyle(sf::Text::Bold);
+        qMark.setFillColor(sf::Color(242, 212, 128, alpha));
+        sf::FloatRect tb = qMark.getLocalBounds();
+        qMark.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
+        qMark.setScale(sx, sy);
+        qMark.setPosition(pos.x, pos.y - 1.0f);
+        window.draw(qMark);
+        return;
+    }
+
+    const sf::Texture* tex = nullptr;
+    if (pieceStyle == PieceStyle::REALISTIC_WOOD) {
+        tex = layTextureQuan(q->layTen(), q->getMau());
+    }
+
+    if (tex != nullptr) {
+        sf::CircleShape shadow(r);
+        shadow.setOrigin(r, r);
+        shadow.setScale(sx, sy);
+        shadow.setPosition(pos.x + 2.0f + shadowExtra * 0.5f, pos.y + 3.0f + shadowExtra);
+        shadow.setFillColor(sf::Color(10, 6, 4, static_cast<sf::Uint8>(alpha * 0.47f)));
+        window.draw(shadow);
+
+        sf::CircleShape darkRim(r + 1.0f);
+        darkRim.setOrigin(r + 1.0f, r + 1.0f);
+        darkRim.setScale(sx, sy);
+        darkRim.setPosition(pos);
+        darkRim.setFillColor(sf::Color(26, 14, 8, alpha));
+        window.draw(darkRim);
+
+        sf::Sprite sprite(*tex);
+        sf::Vector2u texSize = tex->getSize();
+        sprite.setOrigin(texSize.x / 2.0f, texSize.y / 2.0f);
+        float baseScale = targetDiameter / static_cast<float>(texSize.x);
+        sprite.setScale(baseScale * sx, baseScale * sy);
+        sprite.setColor(sf::Color(255, 255, 255, alpha));
+        sprite.setPosition(pos);
+        window.draw(sprite);
+    } else {
+        sf::CircleShape shadow(r + 2.0f);
+        shadow.setOrigin(r + 2.0f, r + 2.0f);
+        shadow.setScale(sx, sy);
+        shadow.setPosition(pos.x + 2.0f + shadowExtra * 0.5f, pos.y + 3.0f + shadowExtra);
+        shadow.setFillColor(sf::Color(10, 6, 4, static_cast<sf::Uint8>(alpha * 0.45f)));
+        window.draw(shadow);
+
+        sf::CircleShape outer(r + 2.5f);
+        outer.setOrigin(r + 2.5f, r + 2.5f);
+        outer.setScale(sx, sy);
+        outer.setPosition(pos);
+        outer.setFillColor(sf::Color(isRed ? 135 : 24, isRed ? 26 : 30, isRed ? 18 : 40, alpha));
+        outer.setOutlineThickness(1.2f);
+        outer.setOutlineColor(sf::Color(26, 14, 8, alpha));
+        window.draw(outer);
+
+        sf::CircleShape piece(r);
+        piece.setOrigin(r, r);
+        piece.setScale(sx, sy);
+        piece.setPosition(pos);
+        piece.setFillColor(sf::Color(isRed ? 248 : 232, isRed ? 236 : 240, isRed ? 216 : 236, alpha));
+        piece.setOutlineThickness(1.5f);
+        piece.setOutlineColor(sf::Color(isRed ? 185 : 45, isRed ? 45 : 60, isRed ? 30 : 75, alpha));
+        window.draw(piece);
+
+        sf::CircleShape inner(r - 3.5f);
+        inner.setOrigin(r - 3.5f, r - 3.5f);
+        inner.setScale(sx, sy);
+        inner.setPosition(pos);
+        inner.setFillColor(sf::Color::Transparent);
+        inner.setOutlineThickness(1.0f);
+        inner.setOutlineColor(sf::Color(isRed ? 200 : 60, isRed ? 50 : 80, isRed ? 40 : 100, static_cast<sf::Uint8>(alpha * 0.65f)));
+        window.draw(inner);
+
+        std::string label = layKyHieuQuanTheoStyle(q->layTen(), q->getMau());
+        sf::Text t;
+        t.setFont(fontBold);
+        t.setString(toUtf8(label));
+        t.setCharacterSize((label.size() > 2) ? 17 : 21);
+        t.setStyle(sf::Text::Bold);
+        t.setFillColor(sf::Color(isRed ? 180 : 20, isRed ? 20 : 30, isRed ? 15 : 42, alpha));
+
+        sf::FloatRect tb = t.getLocalBounds();
+        t.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
+        t.setScale(sx, sy);
+        t.setPosition(pos.x, pos.y - 1.0f);
+        window.draw(t);
+    }
+}
+
+void GameManager::veCacQuanCo() {
     for (const auto& q : banCo.getCacQuan()) {
         if (!q || q->getDaBiAn()) continue;
+
+        // Bỏ qua quân đang trong hiệu ứng di chuyển để vẽ bay ở lớp trên cùng
+        if (moveAnim.active && moveAnim.piece == q) continue;
+
         sf::Vector2f rawPos = chuyenDoiToaDoBanCoThanhManHinh(q->getHang(), q->getCot());
         if (thoiGianRungQuan > 0.0f && viTriQuanRung.x == q->getHang() && viTriQuanRung.y == q->getCot()) {
             float shakeOffset = std::sin(thoiGianRungQuan * 48.0f) * 7.0f * (thoiGianRungQuan / 0.35f);
             rawPos.x += shakeOffset;
         }
         sf::Vector2f pos(std::round(rawPos.x), std::round(rawPos.y));
-
-        const sf::Texture* tex = nullptr;
-        if (pieceStyle == PieceStyle::REALISTIC_WOOD) {
-            tex = layTextureQuan(q->layTen(), q->getMau());
-        }
-
-        if (tex != nullptr) {
-            // Crisp pixel-snapped drop shadow
-            sf::CircleShape shadow(r);
-            shadow.setOrigin(r, r);
-            shadow.setPosition(pos.x + 2.0f, pos.y + 3.0f);
-            shadow.setFillColor(sf::Color(10, 6, 4, 120));
-            window.draw(shadow);
-
-            // Crisp 1px dark ink contour ring so textured pieces never wash into wood tones
-            sf::CircleShape darkRim(r + 1.0f);
-            darkRim.setOrigin(r + 1.0f, r + 1.0f);
-            darkRim.setPosition(pos);
-            darkRim.setFillColor(sf::Color(26, 14, 8));
-            window.draw(darkRim);
-
-            sf::Sprite sprite(*tex);
-            sf::Vector2u texSize = tex->getSize();
-            sprite.setOrigin(texSize.x / 2.0f, texSize.y / 2.0f);
-            float scale = targetDiameter / static_cast<float>(texSize.x);
-            sprite.setScale(scale, scale);
-            sprite.setPosition(pos);
-            window.draw(sprite);
-        } else {
-            bool isRed = (q->getMau() == Mau::DO);
-
-            sf::CircleShape shadow(r + 2.0f);
-            shadow.setOrigin(r + 2.0f, r + 2.0f);
-            shadow.setPosition(pos.x + 2.0f, pos.y + 3.0f);
-            shadow.setFillColor(sf::Color(10, 6, 4, 115));
-            window.draw(shadow);
-
-            // Crisp 1px dark pixel contour + outer sandalwood / rosewood bezel
-            sf::CircleShape outer(r + 2.5f);
-            outer.setOrigin(r + 2.5f, r + 2.5f);
-            outer.setPosition(pos);
-            outer.setFillColor(isRed ? sf::Color(135, 26, 18) : sf::Color(24, 30, 40));
-            outer.setOutlineThickness(1.2f);
-            outer.setOutlineColor(sf::Color(26, 14, 8));
-            window.draw(outer);
-
-            // Piece body (Warm ivory vs pale celadon jade)
-            sf::CircleShape piece(r);
-            piece.setOrigin(r, r);
-            piece.setPosition(pos);
-            piece.setFillColor(isRed ? sf::Color(248, 236, 216) : sf::Color(232, 240, 236));
-            piece.setOutlineThickness(1.5f);
-            piece.setOutlineColor(isRed ? sf::Color(185, 45, 30) : sf::Color(45, 60, 75));
-            window.draw(piece);
-
-            // Inner carved groove
-            sf::CircleShape inner(r - 3.5f);
-            inner.setOrigin(r - 3.5f, r - 3.5f);
-            inner.setPosition(pos);
-            inner.setFillColor(sf::Color::Transparent);
-            inner.setOutlineThickness(1.0f);
-            inner.setOutlineColor(isRed ? sf::Color(200, 50, 40, 165) : sf::Color(60, 80, 100, 165));
-            window.draw(inner);
-
-            std::string label = layKyHieuQuanTheoStyle(q->layTen(), q->getMau());
-
-            sf::Text t;
-            t.setFont(fontBold);
-            t.setString(toUtf8(label));
-            t.setCharacterSize((label.size() > 2) ? 17 : 21);
-            t.setStyle(sf::Text::Bold);
-            t.setFillColor(isRed ? sf::Color(180, 20, 15) : sf::Color(20, 30, 42));
-
-            sf::FloatRect tb = t.getLocalBounds();
-            t.setOrigin(std::round(tb.left + tb.width / 2.0f), std::round(tb.top + tb.height / 2.0f));
-            t.setPosition(pos.x, pos.y - 1.0f);
-            window.draw(t);
-        }
+        veMotQuanCo(pos, q);
     }
 }
 
@@ -3824,9 +4129,23 @@ void GameManager::veThanhThongBao() {
         TQ::fillRect(window, tx + 2.0f, ty + 3.0f, tw, th, TQ::SHADOW);
         TQ::bannerStrip(window, sf::FloatRect(tx, ty, tw, th), isRed ? TQ::CINNABAR : TQ::INDIGO_HI, true);
 
-        std::string turnStr = isRed
-            ? (Loc::tr(UiText::TURN_RED_SIDE))
-            : (Loc::tr(UiText::TURN_BLACK_SIDE));
+        std::string turnStr;
+        if (dangXemReplay) {
+            turnStr = tiengViet
+                ? ("• XEM LẠI VÁN ĐẤU (" + std::to_string(replayStepIndex) + "/" + std::to_string(replayData.moves.size()) + ") •")
+                : ("• MATCH REPLAY (" + std::to_string(replayStepIndex) + "/" + std::to_string(replayData.moves.size()) + ") •");
+        } else if (cheDoChoi == CheDoChoi::VOI_MAY && aiDangSuyNghi) {
+            turnStr = tiengViet ? "• AI ĐANG SUY NGHĨ... •" : "• AI IS THINKING... •";
+        } else if (cheDoChoi == CheDoChoi::TRUC_TUYEN) {
+            bool myTurn = (banCo.getLuotChoi() == onlineLocalSide);
+            turnStr = tiengViet
+                ? (myTurn ? "• TRỰC TUYẾN: LƯỢT CỦA BẠN •" : "• TRỰC TUYẾN: CHỜ ĐỐI THỦ... •")
+                : (myTurn ? "• ONLINE: YOUR TURN •" : "• ONLINE: OPPONENT'S TURN... •");
+        } else {
+            turnStr = isRed
+                ? (Loc::tr(UiText::TURN_RED_SIDE))
+                : (Loc::tr(UiText::TURN_BLACK_SIDE));
+        }
 
         sf::Text tShadow;
         tShadow.setFont(fontBold);
@@ -3999,9 +4318,19 @@ void GameManager::veThanhBenTrai() {
     window.draw(divInfo);
 
     // Calculate match stats
-    std::string sMode = (cheDoChoi == CheDoChoi::HAI_NGUOI)
-        ? (Loc::tr(UiText::T_2_PLAYERS_PVP))
-        : (Loc::tr(UiText::VS_COMPUTER_AI));
+    std::string sMode;
+    if (dangXemReplay) {
+        sMode = tiengViet ? "Xem lại (Replay)" : "Match Replay";
+    } else if (cheDoChoi == CheDoChoi::TRUC_TUYEN) {
+        sMode = tiengViet ? "Trực tuyến (LAN)" : "Online (TCP)";
+    } else if (cheDoChoi == CheDoChoi::HAI_NGUOI) {
+        sMode = Loc::tr(UiText::T_2_PLAYERS_PVP);
+    } else {
+        sMode = Loc::tr(UiText::VS_COMPUTER_AI);
+    }
+    if (banCo.isCheDoCoUp()) {
+        sMode += tiengViet ? " · Cờ Úp" : " · Hidden";
+    }
     int currentRound = static_cast<int>(banCo.getLichSuNuocDi().size() / 2) + 1;
     std::string sRound = std::to_string(currentRound);
     std::string sTurn = isRedTurn
@@ -4637,7 +4966,11 @@ void GameManager::vePopupKetThuc() {
     std::string modeStr;
     if (cheDoChoi == CheDoChoi::HAI_NGUOI) modeStr = Loc::tr(UiText::TWO_PLAYERS_PVP);
     else if (cheDoChoi == CheDoChoi::VOI_MAY) modeStr = Loc::tr(UiText::PLAY_VS_AI_PVAI);
+    else if (cheDoChoi == CheDoChoi::TRUC_TUYEN) modeStr = tiengViet ? "Đấu trực tuyến (Online)" : "Online Match (TCP)";
     else modeStr = Loc::tr(UiText::AUTO_SIMULATION_DEMO);
+    if (banCo.isCheDoCoUp()) {
+        modeStr += tiengViet ? " - Cờ Úp" : " - Hidden Chess";
+    }
 
     std::string reasonStr = lyDoKetThuc.empty() ? (Loc::tr(UiText::CHECKMATE_3)) : lyDoKetThuc;
     size_t movesCount = banCo.getLichSuNuocDi().size();
@@ -5225,10 +5558,21 @@ void GameManager::khoiTaoPlaySetupButtons() {
             khoiTaoPlaySetupButtons();
         });
 
-    // Row 2: Rules
-    addCycle(leftOptX, 470.0f, leftOptValW, Loc::tr(UiText::STANDARD_RULES),
-        [this]() { soundManager.play(SoundType::CLICK); },
-        [this]() { soundManager.play(SoundType::CLICK); });
+    // Row 2: Rules (Standard Xiangqi vs Hidden Chess / Cờ Úp)
+    std::string ruleLabel = chonCheDoCoUp
+        ? (tiengViet ? "Cờ Úp (Ẩn Quân)" : "Hidden Chess")
+        : std::string(Loc::tr(UiText::STANDARD_RULES));
+    addCycle(leftOptX, 470.0f, leftOptValW, ruleLabel,
+        [this]() {
+            soundManager.play(SoundType::CLICK);
+            chonCheDoCoUp = !chonCheDoCoUp;
+            khoiTaoPlaySetupButtons();
+        },
+        [this]() {
+            soundManager.play(SoundType::CLICK);
+            chonCheDoCoUp = !chonCheDoCoUp;
+            khoiTaoPlaySetupButtons();
+        });
 
     // Right side: Board Theme & Piece Style preview columns
     // Col 3: Board Theme (col3X = 486.0f)
@@ -6624,7 +6968,8 @@ std::string GameManager::xacDinhLyDoNuocDiSai(std::shared_ptr<QuanCo> quan, int 
 
     int dh = std::abs(hMoi - h);
     int dc = std::abs(cMoi - c);
-    std::string ten = quan->layTen();
+    std::string ten = quan->layTenHienTai();
+    bool coUpDaLat = banCo.isCheDoCoUp() && !quan->getDangUp();
 
     // 1. Kiểm tra quy tắc di chuyển cơ bản của từng quân
     if (ten == "Ma") {
@@ -6638,11 +6983,13 @@ std::string GameManager::xacDinhLyDoNuocDiSai(std::shared_ptr<QuanCo> quan, int 
         }
     }
     else if (ten == "Voi") {
-        if (quan->getMau() == Mau::DO && hMoi < 5) {
-            return Loc::tr(UiText::ELEPHANT_CANNOT_CROSS_THE_RIVER);
-        }
-        if (quan->getMau() == Mau::DEN && hMoi > 4) {
-            return Loc::tr(UiText::ELEPHANT_CANNOT_CROSS_THE_RIVER);
+        if (!coUpDaLat) {
+            if (quan->getMau() == Mau::DO && hMoi < 5) {
+                return Loc::tr(UiText::ELEPHANT_CANNOT_CROSS_THE_RIVER);
+            }
+            if (quan->getMau() == Mau::DEN && hMoi > 4) {
+                return Loc::tr(UiText::ELEPHANT_CANNOT_CROSS_THE_RIVER);
+            }
         }
         if (!(dh == 2 && dc == 2)) {
             return Loc::tr(UiText::ELEPHANT_MUST_MOVE_DIAGONALLY_2_SQUARES);
@@ -6654,14 +7001,16 @@ std::string GameManager::xacDinhLyDoNuocDiSai(std::shared_ptr<QuanCo> quan, int 
         }
     }
     else if (ten == "Si") {
-        if (cMoi < 3 || cMoi > 5) {
-            return Loc::tr(UiText::ADVISOR_CANNOT_LEAVE_THE_PALACE);
-        }
-        if (quan->getMau() == Mau::DO && (hMoi < 7 || hMoi > 9)) {
-            return Loc::tr(UiText::RED_ADVISOR_CANNOT_LEAVE_THE_PALACE);
-        }
-        if (quan->getMau() == Mau::DEN && (hMoi < 0 || hMoi > 2)) {
-            return Loc::tr(UiText::BLACK_ADVISOR_CANNOT_LEAVE_THE_PALACE);
+        if (!coUpDaLat) {
+            if (cMoi < 3 || cMoi > 5) {
+                return Loc::tr(UiText::ADVISOR_CANNOT_LEAVE_THE_PALACE);
+            }
+            if (quan->getMau() == Mau::DO && (hMoi < 7 || hMoi > 9)) {
+                return Loc::tr(UiText::RED_ADVISOR_CANNOT_LEAVE_THE_PALACE);
+            }
+            if (quan->getMau() == Mau::DEN && (hMoi < 0 || hMoi > 2)) {
+                return Loc::tr(UiText::BLACK_ADVISOR_CANNOT_LEAVE_THE_PALACE);
+            }
         }
         if (!(dh == 1 && dc == 1)) {
             return Loc::tr(UiText::ADVISOR_ONLY_MOVES_1_DIAGONAL_STEP_IN);
@@ -7343,6 +7692,10 @@ void GameManager::khoiTaoTitleButtons() {
         capNhatThongTinSlots();
         trangThai = TrangThai::LOAD_MENU;
     });
+    make(TitleBtn::REPLAY,    [this]() {
+        khoiTaoReplayMenu();
+        trangThai = TrangThai::REPLAY_MENU;
+    });
     make(TitleBtn::BACK,      [this]() { chuyenTitleSubMenu(TitleSubMenu::MAIN_START); });
     make(TitleBtn::PVP,       [this]() {
         pvpRollBanner = "";
@@ -7356,6 +7709,13 @@ void GameManager::khoiTaoTitleButtons() {
         playSetupMode = 0;
         khoiTaoPlaySetupButtons();
         trangThai = TrangThai::PVAI_SETUP;
+    });
+    make(TitleBtn::ONLINE,    [this]() {
+        netManager.disconnect();
+        onlineHandshakeSent = false;
+        onlineHandshakeDone = false;
+        khoiTaoOnlineSetupButtons();
+        trangThai = TrangThai::ONLINE_SETUP;
     });
     make(TitleBtn::MODE_BACK, [this]() { chuyenTitleSubMenu(TitleSubMenu::PLAY_LOAD); });
     make(TitleBtn::SETTINGS,  [this]() { moMenuCaiDat(TrangThai::TITLE_SCREEN); });
@@ -7373,8 +7733,8 @@ void GameManager::khoiTaoTitleButtons() {
 std::vector<GameManager::TitleBtn> GameManager::titleNutMenuCon() const {
     switch (titleSubMenu) {
         case TitleSubMenu::MAIN_START:  return { TitleBtn::START };
-        case TitleSubMenu::PLAY_LOAD:   return { TitleBtn::PLAY, TitleBtn::LOAD, TitleBtn::BACK };
-        case TitleSubMenu::MODE_SELECT: return { TitleBtn::PVP, TitleBtn::PVAI, TitleBtn::MODE_BACK };
+        case TitleSubMenu::PLAY_LOAD:   return { TitleBtn::PLAY, TitleBtn::LOAD, TitleBtn::REPLAY, TitleBtn::BACK };
+        case TitleSubMenu::MODE_SELECT: return { TitleBtn::PVP, TitleBtn::PVAI, TitleBtn::ONLINE, TitleBtn::MODE_BACK };
     }
     return {};
 }
@@ -7475,14 +7835,14 @@ void GameManager::veTitleScreen() {
         window.draw(btnText);
     };
 
-    // Bảng quân lệnh: cùng khổ với menu tạm dừng (540 rộng, cờ 112 bên trái)
-    const sf::FloatRect cmdBoard(330.0f, 212.0f, 540.0f, 344.0f);
+    // Bảng quân lệnh: 4 nút lệnh vừa vặn gọn gàng
+    const sf::FloatRect cmdBoard(330.0f, 206.0f, 540.0f, 404.0f);
     const float flagW = 112.0f;
     const float colX = cmdBoard.left + flagW + 34.0f;                     // 476
     const float colW = cmdBoard.left + cmdBoard.width - 28.0f - colX;     // 366
     const float colCx = colX + colW / 2.0f;
-    const float cmdRow0 = cmdBoard.top + 130.0f;
-    const float cmdStep = 64.0f;
+    const float cmdRow0 = cmdBoard.top + 128.0f;
+    const float cmdStep = 60.0f;
     auto boardText = [&](const std::string& s, unsigned size, sf::Color col, float x, float y, bool center) {
         sf::Text tx;
         tx.setFont(isVi ? fontVnBold : fontEnBold);
@@ -7539,9 +7899,12 @@ void GameManager::veTitleScreen() {
         drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep), colW, TQ::ButtonKind::PRIMARY, L"卷",
                         Loc::tr(UiText::LOAD_GAME_2),
                         titleMenuIndex == 1, titleBtn(TitleBtn::LOAD));
-        drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep * 2.0f), colW, TQ::ButtonKind::PRIMARY, L"歸",
+        drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep * 2.0f), colW, TQ::ButtonKind::PRIMARY, L"錄",
+                        isVi ? "Xem lại ván đấu" : "Match Replay",
+                        titleMenuIndex == 2, titleBtn(TitleBtn::REPLAY));
+        drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep * 3.0f), colW, TQ::ButtonKind::SECONDARY, L"歸",
                         Loc::tr(UiText::BACK),
-                        titleMenuIndex == 2, titleBtn(TitleBtn::BACK));
+                        titleMenuIndex == 3, titleBtn(TitleBtn::BACK));
     } else if (titleSubMenu == TitleSubMenu::MODE_SELECT) {
         drawCommandBoard(L"佈", L"陣", "BỐ", "TRẬN", Loc::tr(UiText::DEPLOY),
                          Loc::tr(UiText::CHOOSE_BATTLE),
@@ -7552,9 +7915,12 @@ void GameManager::veTitleScreen() {
         drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep), colW, TQ::ButtonKind::PRIMARY, L"機",
                         Loc::tr(UiText::PLAY_VS_AI),
                         titleMenuIndex == 1, titleBtn(TitleBtn::PVAI));
-        drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep * 2.0f), colW, TQ::ButtonKind::PRIMARY, L"歸",
+        drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep * 2.0f), colW, TQ::ButtonKind::BLUE, L"聯",
+                        isVi ? "Đấu Trực Tuyến (Online)" : "Online Match (LAN/TCP)",
+                        titleMenuIndex == 2, titleBtn(TitleBtn::ONLINE));
+        drawTitleButton(sf::Vector2f(colCx, cmdRow0 + cmdStep * 3.0f), colW, TQ::ButtonKind::SECONDARY, L"歸",
                         Loc::tr(UiText::BACK),
-                        titleMenuIndex == 2, titleBtn(TitleBtn::MODE_BACK));
+                        titleMenuIndex == 3, titleBtn(TitleBtn::MODE_BACK));
     }
 
     // 3. Corner Action Buttons (Settings, Sound, Info)

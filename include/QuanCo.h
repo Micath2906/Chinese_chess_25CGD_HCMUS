@@ -18,6 +18,8 @@ protected:
     int cot;
     Mau mau;
     bool daBiAn;
+    bool dangUp;
+    std::string vaiTroUp;
     
 public:
     QuanCo(int hang, int cot, Mau mau);
@@ -28,10 +30,15 @@ public:
     int getCot() const { return cot; }
     Mau getMau() const { return mau; }
     bool getDaBiAn() const { return daBiAn; }
+    bool getDangUp() const { return dangUp; }
+    const std::string& getVaiTroUp() const { return vaiTroUp; }
+    std::string layTenHienTai() const { return (dangUp && !vaiTroUp.empty()) ? vaiTroUp : layTen(); }
     
     // Setters
     virtual void datViTri(int hangMoi, int cotMoi);
     void datDaBiAn(bool trangThai) { daBiAn = trangThai; }
+    void datDangUp(bool up) { dangUp = up; }
+    void datVaiTroUp(const std::string& vt) { vaiTroUp = vt; }
     
     // Pure virtual functions
     virtual bool kiemTraNuocDi(const BanCo& banCo, int hangMoi, int cotMoi) const = 0;

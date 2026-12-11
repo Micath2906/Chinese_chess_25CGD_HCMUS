@@ -14,14 +14,17 @@ bool Si::kiemTraNuocDi(const BanCo& banCo, int hangMoi, int cotMoi) const {
         return false;
     }
     
-    // Si chi duoc o trong cung (3x3)
-    if (mau == Mau::DO) {
-        if (hangMoi < 7 || hangMoi > 9 || cotMoi < 3 || cotMoi > 5) {
-            return false;
-        }
-    } else {
-        if (hangMoi < 0 || hangMoi > 2 || cotMoi < 3 || cotMoi > 5) {
-            return false;
+    // Trong cờ tướng thường (hoặc khi còn úp ở vị trí xuất phát), Sĩ chỉ đi trong cung (3x3).
+    // Trong Cờ Úp sau khi đã lật, Sĩ được phép ra khỏi cung (đi chéo 1 ô tự do trên bàn cờ).
+    if (!(banCo.isCheDoCoUp() && !dangUp)) {
+        if (mau == Mau::DO) {
+            if (hangMoi < 7 || hangMoi > 9 || cotMoi < 3 || cotMoi > 5) {
+                return false;
+            }
+        } else {
+            if (hangMoi < 0 || hangMoi > 2 || cotMoi < 3 || cotMoi > 5) {
+                return false;
+            }
         }
     }
     

@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <fstream>
 #include <sstream>
+#include <random>
+#include <chrono>
 
 namespace {
     // Scoped move guard
@@ -19,20 +21,22 @@ namespace {
         std::shared_ptr<QuanCo> quanBiAn;
         int hangCu;
         int cotCu;
+        bool dangUpCu;
     public:
         ScopedMoveGuard(const std::shared_ptr<QuanCo>& qDi, int hMoi, int cMoi, const std::shared_ptr<QuanCo>& qAn)
-            : quanDi(qDi), quanBiAn(qAn), hangCu(qDi->getHang()), cotCu(qDi->getCot()) {
+            : quanDi(qDi), quanBiAn(qAn), hangCu(qDi->getHang()), cotCu(qDi->getCot()), dangUpCu(qDi->getDangUp()) {
             quanDi->datViTri(hMoi, cMoi);
             if (quanBiAn) quanBiAn->datDaBiAn(true);
         }
         ~ScopedMoveGuard() {
             quanDi->datViTri(hangCu, cotCu);
+            quanDi->datDangUp(dangUpCu);
             if (quanBiAn) quanBiAn->datDaBiAn(false);
         }
     };
 }
 
-BanCo::BanCo() : luotChoi(Mau::DO), ketThuc(false), nguoiThang(Mau::DO), hoaDoLapLai(false) {
+BanCo::BanCo() : luotChoi(Mau::DO), ketThuc(false), nguoiThang(Mau::DO), hoaDoLapLai(false), cheDoCoUp(false), coUpSeed(0) {
     khoiTaoBanCo();
 }
 
@@ -41,6 +45,8 @@ BanCo::BanCo(const BanCo& other)
       lichSuRedo(other.lichSuRedo),
       lichSuTrangThai(other.lichSuTrangThai),
       hoaDoLapLai(other.hoaDoLapLai),
+      cheDoCoUp(other.cheDoCoUp),
+      coUpSeed(other.coUpSeed),
       luotChoi(other.luotChoi),
       ketThuc(other.ketThuc),
       nguoiThang(other.nguoiThang) {
@@ -58,6 +64,8 @@ BanCo& BanCo::operator=(const BanCo& other) {
         lichSuRedo = other.lichSuRedo;
         lichSuTrangThai = other.lichSuTrangThai;
         hoaDoLapLai = other.hoaDoLapLai;
+        cheDoCoUp = other.cheDoCoUp;
+        coUpSeed = other.coUpSeed;
         luotChoi = other.luotChoi;
         ketThuc = other.ketThuc;
         nguoiThang = other.nguoiThang;
@@ -78,6 +86,8 @@ void BanCo::khoiTaoBanCo() {
     lichSuRedo.clear();
     lichSuTrangThai.clear();
     hoaDoLapLai = false;
+    cheDoCoUp = false;
+    coUpSeed = 0;
     
     // Quan Do (hang 9 o duoi)
     cacQuan.push_back(std::make_shared<Xe>(9, 0, Mau::DO));
@@ -122,12 +132,82 @@ void BanCo::khoiTaoBanCo() {
     lichSuTrangThai.push_back(layChuoiTrangThai());
 }
 
+void BanCo::khoiTaoCoUp(unsigned int seed) {
+    cacQuan.clear();
+    lichSuNuocDi.clear();
+    lichSuRedo.clear();
+    lichSuTrangThai.clear();
+    hoaDoLapLai = false;
+    cheDoCoUp = true;
+
+    if (seed == 0) {
+        auto now = std::chrono::high_resolution_clock::now().time_since_epoch().count();
+        seed = static_cast<unsigned int>(now ^ (now >> 32));
+        if (seed == 0) seed = 2026u;
+    }
+    coUpSeed = seed;
+    std::mt19937 rng(coUpSeed);
+
+    struct SlotPos { int h; int c; const char* role; };
+    const std::vector<SlotPos> redSlots = {
+        {9, 0, "Xe"}, {9, 1, "Ma"}, {9, 2, "Voi"}, {9, 3, "Si"},
+        {9, 5, "Si"}, {9, 6, "Voi"}, {9, 7, "Ma"}, {9, 8, "Xe"},
+        {7, 1, "Phao"}, {7, 7, "Phao"},
+        {6, 0, "Tot"}, {6, 2, "Tot"}, {6, 4, "Tot"}, {6, 6, "Tot"}, {6, 8, "Tot"}
+    };
+    const std::vector<SlotPos> blackSlots = {
+        {0, 0, "Xe"}, {0, 1, "Ma"}, {0, 2, "Voi"}, {0, 3, "Si"},
+        {0, 5, "Si"}, {0, 6, "Voi"}, {0, 7, "Ma"}, {0, 8, "Xe"},
+        {2, 1, "Phao"}, {2, 7, "Phao"},
+        {3, 0, "Tot"}, {3, 2, "Tot"}, {3, 4, "Tot"}, {3, 6, "Tot"}, {3, 8, "Tot"}
+    };
+
+    auto setupSide = [&](Mau mau, const std::vector<SlotPos>& slots) {
+        std::vector<std::shared_ptr<QuanCo>> pool;
+        pool.reserve(15);
+        pool.push_back(std::make_shared<Xe>(0, 0, mau));
+        pool.push_back(std::make_shared<Xe>(0, 0, mau));
+        pool.push_back(std::make_shared<Ma>(0, 0, mau));
+        pool.push_back(std::make_shared<Ma>(0, 0, mau));
+        pool.push_back(std::make_shared<Voi>(0, 0, mau));
+        pool.push_back(std::make_shared<Voi>(0, 0, mau));
+        pool.push_back(std::make_shared<Si>(0, 0, mau));
+        pool.push_back(std::make_shared<Si>(0, 0, mau));
+        pool.push_back(std::make_shared<Phao>(0, 0, mau));
+        pool.push_back(std::make_shared<Phao>(0, 0, mau));
+        for (int i = 0; i < 5; ++i) {
+            pool.push_back(std::make_shared<Tot>(0, 0, mau));
+        }
+
+        std::shuffle(pool.begin(), pool.end(), rng);
+        for (size_t i = 0; i < slots.size(); ++i) {
+            pool[i]->datViTri(slots[i].h, slots[i].c);
+            pool[i]->datDangUp(true);
+            pool[i]->datVaiTroUp(slots[i].role);
+            cacQuan.push_back(pool[i]);
+        }
+    };
+
+    // Hai Tướng luôn lật ngửa tại trung cung
+    cacQuan.push_back(std::make_shared<Tuong>(9, 4, Mau::DO));
+    cacQuan.push_back(std::make_shared<Tuong>(0, 4, Mau::DEN));
+    setupSide(Mau::DO, redSlots);
+    setupSide(Mau::DEN, blackSlots);
+
+    luotChoi = Mau::DO;
+    ketThuc = false;
+    nguoiThang = Mau::DO;
+    lichSuTrangThai.push_back(layChuoiTrangThai());
+}
+
 void BanCo::khoiTao2XeVa2Voi() {
     cacQuan.clear();
     lichSuNuocDi.clear();
     lichSuRedo.clear();
     lichSuTrangThai.clear();
     hoaDoLapLai = false;
+    cheDoCoUp = false;
+    coUpSeed = 0;
 
     // Setup 2 Xe and 2 Voi
     cacQuan.push_back(std::make_shared<Xe>(9, 0, Mau::DO));
@@ -197,6 +277,51 @@ int BanCo::demQuanTrenDuong(int hang1, int cot1, int hang2, int cot2) const {
     return dem;
 }
 
+bool BanCo::kiemTraNuocDiCuaQuan(const std::shared_ptr<QuanCo>& quan, int hangKT, int cotKT) const {
+    if (!quan || quan->getDaBiAn()) return false;
+    if (!quan->getDangUp()) {
+        return quan->kiemTraNuocDi(*this, hangKT, cotKT);
+    }
+
+    // Quân đang úp: đi theo luật của vị trí xuất phát ban đầu (vaiTroUp)
+    const std::string& role = quan->getVaiTroUp();
+    int h = quan->getHang();
+    int c = quan->getCot();
+    Mau m = quan->getMau();
+
+    if (role == "Xe") {
+        Xe proxy(h, c, m);
+        proxy.datDangUp(true);
+        return proxy.kiemTraNuocDi(*this, hangKT, cotKT);
+    }
+    if (role == "Ma") {
+        Ma proxy(h, c, m);
+        proxy.datDangUp(true);
+        return proxy.kiemTraNuocDi(*this, hangKT, cotKT);
+    }
+    if (role == "Voi") {
+        Voi proxy(h, c, m);
+        proxy.datDangUp(true);
+        return proxy.kiemTraNuocDi(*this, hangKT, cotKT);
+    }
+    if (role == "Si") {
+        Si proxy(h, c, m);
+        proxy.datDangUp(true);
+        return proxy.kiemTraNuocDi(*this, hangKT, cotKT);
+    }
+    if (role == "Phao") {
+        Phao proxy(h, c, m);
+        proxy.datDangUp(true);
+        return proxy.kiemTraNuocDi(*this, hangKT, cotKT);
+    }
+    if (role == "Tot") {
+        Tot proxy(h, c, m);
+        proxy.datDangUp(true);
+        return proxy.kiemTraNuocDi(*this, hangKT, cotKT);
+    }
+    return quan->kiemTraNuocDi(*this, hangKT, cotKT);
+}
+
 bool BanCo::kiemTraChieu(Mau mauTuong) const {
     // Find general
     std::shared_ptr<QuanCo> tuong = nullptr;
@@ -215,7 +340,7 @@ bool BanCo::kiemTraChieu(Mau mauTuong) const {
     // Check enemy attacks
     for (const auto& quan : cacQuan) {
         if (!quan->getDaBiAn() && quan->getMau() != mauTuong) {
-            if (quan->kiemTraNuocDi(*this, hangTuong, cotTuong)) {
+            if (kiemTraNuocDiCuaQuan(quan, hangTuong, cotTuong)) {
                 return true;
             }
         }
@@ -269,7 +394,7 @@ std::vector<std::shared_ptr<QuanCo>> BanCo::timCacQuanDangChieu(Mau mauBiChieu) 
     // Check direct attack from enemy pieces
     for (const auto& quan : cacQuan) {
         if (!quan->getDaBiAn() && quan->getMau() != mauBiChieu) {
-            if (quan->kiemTraNuocDi(*this, hangTuong, cotTuong)) {
+            if (kiemTraNuocDiCuaQuan(quan, hangTuong, cotTuong)) {
                 danhSach.push_back(quan);
             }
         }
@@ -301,7 +426,7 @@ bool BanCo::kiemTraNuocDiHopLe(int hangBD, int cotBD, int hangKT, int cotKT) con
         return false;
     }
 
-    if (!quan->kiemTraNuocDi(*this, hangKT, cotKT)) {
+    if (!kiemTraNuocDiCuaQuan(quan, hangKT, cotKT)) {
         return false;
     }
     
@@ -324,18 +449,28 @@ bool BanCo::diChuyen(int hangBD, int cotBD, int hangKT, int cotKT) {
     }
     
     auto quanBiAn = timQuan(hangKT, cotKT);
-    
-    // Luu lich su nuoc di
-    lichSuNuocDi.emplace_back(hangBD, cotBD, hangKT, cotKT, quanBiAn, quan->layTen(), quan->getMau());
-    lichSuRedo.clear(); // Clear redo
-    
+    bool daLat = quan->getDangUp();
+    bool biAnUp = (quanBiAn && quanBiAn->getDangUp());
+
+    // Nếu quân đang úp đi nước đầu tiên -> lật ngửa quân
+    if (daLat) {
+        quan->datDangUp(false);
+    }
+
     // Thuc hien an quan neu co
     if (quanBiAn) {
         quanBiAn->datDaBiAn(true);
+        if (biAnUp) {
+            quanBiAn->datDangUp(false);
+        }
     }
     
     // Di chuyen quan
     quan->datViTri(hangKT, cotKT);
+
+    // Luu lich su nuoc di (ghi tên quân thật sau khi lật)
+    lichSuNuocDi.emplace_back(hangBD, cotBD, hangKT, cotKT, quanBiAn, quan->layTen(), quan->getMau(), daLat, biAnUp);
+    lichSuRedo.clear(); // Clear redo
     
     // Chuyen luot choi
     luotChoi = (luotChoi == Mau::DO) ? Mau::DEN : Mau::DO;
@@ -385,10 +520,16 @@ bool BanCo::hoanTac() {
     auto quan = timQuan(nuocDiCuoi.hangKetThuc, nuocDiCuoi.cotKetThuc);
     if (quan) {
         quan->datViTri(nuocDiCuoi.hangBatDau, nuocDiCuoi.cotBatDau);
+        if (nuocDiCuoi.daLatQuan) {
+            quan->datDangUp(true);
+        }
     }
     
     if (nuocDiCuoi.quanBiAn) {
         nuocDiCuoi.quanBiAn->datDaBiAn(false);
+        if (nuocDiCuoi.quanBiAnDangUp) {
+            nuocDiCuoi.quanBiAn->datDangUp(true);
+        }
     }
     
     lichSuRedo.push_back(nuocDiCuoi);
@@ -412,8 +553,14 @@ bool BanCo::diTiep() {
     
     if (nd.quanBiAn) {
         nd.quanBiAn->datDaBiAn(true);
+        if (nd.quanBiAnDangUp) {
+            nd.quanBiAn->datDangUp(false);
+        }
     }
     
+    if (nd.daLatQuan) {
+        quan->datDangUp(false);
+    }
     quan->datViTri(nd.hangKetThuc, nd.cotKetThuc);
     lichSuNuocDi.push_back(nd);
     
@@ -528,6 +675,15 @@ bool BanCo::luuFile(const std::string& duongDan) const {
              << nd.tenQuan << " "
              << (nd.mauQuan == Mau::DO ? "DO" : "DEN") << "\n";
     }
+
+    // Luu thong tin Co Up (tuong thich nguoc voi save cu)
+    file << "COUP_V1 " << (cheDoCoUp ? 1 : 0) << " " << coUpSeed << "\n";
+    if (cheDoCoUp) {
+        for (const auto& q : cacQuan) {
+            file << (q->getDangUp() ? 1 : 0) << " "
+                 << (q->getVaiTroUp().empty() ? "-" : q->getVaiTroUp()) << "\n";
+        }
+    }
     
     return true;
 }
@@ -551,6 +707,8 @@ bool BanCo::docFile(const std::string& duongDan) {
     cacQuan.clear();
     lichSuNuocDi.clear();
     lichSuRedo.clear();
+    cheDoCoUp = false;
+    coUpSeed = 0;
     
     for (size_t i = 0; i < soQuan; ++i) {
         std::string ten, mauStr;
@@ -577,6 +735,26 @@ bool BanCo::docFile(const std::string& duongDan) {
             lichSuNuocDi.emplace_back(hbd, cbd, hkt, ckt, nullptr, ten, mau);
         }
     }
+
+    std::string tag;
+    if (file >> tag && tag == "COUP_V1") {
+        int isUp = 0;
+        unsigned int seed = 0;
+        if (file >> isUp >> seed) {
+            cheDoCoUp = (isUp == 1);
+            coUpSeed = seed;
+            if (cheDoCoUp) {
+                for (auto& q : cacQuan) {
+                    int qUp = 0;
+                    std::string role;
+                    if (file >> qUp >> role) {
+                        q->datDangUp(qUp == 1);
+                        q->datVaiTroUp(role == "-" ? "" : role);
+                    }
+                }
+            }
+        }
+    }
     
     lichSuTrangThai.clear();
     hoaDoLapLai = false;
@@ -592,14 +770,18 @@ std::string BanCo::layChuoiTrangThai() const {
         int idx = q->getHang() * 9 + q->getCot();
         if (idx >= 0 && idx < 90) {
             char c = '?';
-            std::string ten = q->layTen();
-            if (ten == "Tuong") c = 'K';
-            else if (ten == "Si") c = 'A';
-            else if (ten == "Voi") c = 'B';
-            else if (ten == "Xe") c = 'R';
-            else if (ten == "Phao") c = 'C';
-            else if (ten == "Ma") c = 'N';
-            else if (ten == "Tot") c = 'P';
+            if (q->getDangUp()) {
+                c = 'U';
+            } else {
+                std::string ten = q->layTen();
+                if (ten == "Tuong") c = 'K';
+                else if (ten == "Si") c = 'A';
+                else if (ten == "Voi") c = 'B';
+                else if (ten == "Xe") c = 'R';
+                else if (ten == "Phao") c = 'C';
+                else if (ten == "Ma") c = 'N';
+                else if (ten == "Tot") c = 'P';
+            }
             
             if (q->getMau() == Mau::DEN) {
                 c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));

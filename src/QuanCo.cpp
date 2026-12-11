@@ -2,7 +2,7 @@
 #include "BanCo.h"
 
 QuanCo::QuanCo(int hang, int cot, Mau mau) 
-    : hang(hang), cot(cot), mau(mau), daBiAn(false) {
+    : hang(hang), cot(cot), mau(mau), daBiAn(false), dangUp(false), vaiTroUp("") {
 }
 
 void QuanCo::datViTri(int hangMoi, int cotMoi) {

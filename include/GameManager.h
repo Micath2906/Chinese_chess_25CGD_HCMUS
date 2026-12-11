@@ -10,6 +10,8 @@
 #include "Menu.h"
 #include "SoundManager.h"
 #include "ChessAI.h"
+#include "NetworkManager.h"
+#include "ReplayManager.h"
 #include "Localization.h"
 #include "KeyConfig.h"
 #include "TextInput.h"
@@ -23,6 +25,8 @@ enum class TrangThai {
     PLAY_SUBMENU,
     PVP_SETUP,
     PVAI_SETUP,
+    ONLINE_SETUP,
+    REPLAY_MENU,
     RANDOM_LUOT,
     LOAD_MENU,
     SETTINGS_MENU,
@@ -34,7 +38,8 @@ enum class TrangThai {
 enum class CheDoChoi {
     DEMO_2XE_2VOI,
     HAI_NGUOI,
-    VOI_MAY
+    VOI_MAY,
+    TRUC_TUYEN
 };
 
 enum class KetThucLyDo {
@@ -224,12 +229,77 @@ private:
     float thoiGianConDen;
     sf::Clock dtClock;
     
-    // AI think state
+    // AI think state (independent background worker thread)
+    AIEngine aiEngine;
     bool aiDangSuyNghi;
     float thoiGianChoAI;
-    std::future<NuocDi> aiFuture;
     uint64_t aiSearchToken;
     uint64_t aiActiveToken;
+
+    // Hidden Chess (Cờ Úp) mode flag
+    bool chonCheDoCoUp = false;
+
+    // Move, Capture & Flip Animations
+    struct PieceMoveAnim {
+        bool active = false;
+        std::shared_ptr<QuanCo> piece;
+        sf::Vector2f fromPos;
+        sf::Vector2f toPos;
+        int targetH = -1;
+        int targetC = -1;
+        float elapsed = 0.0f;
+        float duration = 0.24f;
+        bool isFlip = false;
+        bool triggeredCapture = false;
+        std::shared_ptr<QuanCo> capturedPiece;
+        bool capturedWasFaceDown = false;
+    };
+    struct CaptureBurstEffect {
+        bool active = false;
+        std::shared_ptr<QuanCo> piece;
+        sf::Vector2f pos;
+        float elapsed = 0.0f;
+        float duration = 0.30f;
+        bool wasFaceDown = false;
+    };
+    struct CaptureSparkParticle {
+        sf::Vector2f pos;
+        sf::Vector2f vel;
+        sf::Color color;
+        float size = 4.0f;
+        float life = 0.0f;
+        float maxLife = 0.35f;
+    };
+    PieceMoveAnim moveAnim;
+    CaptureBurstEffect captureBurst;
+    std::vector<CaptureSparkParticle> captureSparks;
+
+    // Online Multiplayer (TCP/LAN via SFML Network)
+    NetworkManager netManager;
+    Mau onlineLocalSide = Mau::DO;
+    int onlineSetupTab = 0; // 0 = Host (Red), 1 = Join (Black)
+    int onlineCharIndex = 0;
+    bool onlineHandshakeSent = false;
+    bool onlineHandshakeDone = false;
+    unsigned int onlinePendingSeed = 0;
+    std::unique_ptr<TextInput> inputOnlineName;
+    std::unique_ptr<TextInput> inputOnlineIp;
+    std::unique_ptr<TextInput> inputOnlinePort;
+    std::vector<std::unique_ptr<Button>> onlineSetupButtons;
+
+    // Match Replay Mode
+    bool dangXemReplay = false;
+    bool replayTuKetThuc = false;
+    bool daLuuReplayTranNay = false;
+    ReplayRecord replayData;
+    size_t replayStepIndex = 0;
+    bool replayAutoPlay = false;
+    float replayTimer = 0.0f;
+    float replaySpeed = 1.0f;
+    std::vector<std::unique_ptr<Button>> replayControlButtons;
+    std::vector<ReplayRecord> savedReplays;
+    int selectedReplaySlot = 0;
+    std::vector<std::unique_ptr<Button>> replayMenuButtons;
     
     // Notifications
     std::string toastMessage;
@@ -303,7 +373,7 @@ private:
 
     // Nút màn hình tiêu đề: dùng chung lớp Button (vị trí, hover, click, phím Enter).
     // Phần vẽ riêng (ấn triện, cờ hiệu) chỉ đọc vị trí / trạng thái hover từ các Button này.
-    enum class TitleBtn { START, PLAY, LOAD, BACK, PVP, PVAI, MODE_BACK, SETTINGS, SOUND, INFO, COUNT };
+    enum class TitleBtn { START, PLAY, LOAD, REPLAY, BACK, PVP, PVAI, ONLINE, MODE_BACK, SETTINGS, SOUND, INFO, COUNT };
     std::vector<std::unique_ptr<Button>> titleButtons;
     Button& titleBtn(TitleBtn b) { return *titleButtons[static_cast<size_t>(b)]; }
     std::vector<TitleBtn> titleNutMenuCon() const;   // nút của menu con hiện tại, theo thứ tự phím Lên/Xuống
@@ -340,9 +410,44 @@ private:
     // Game flow
     void batDauPvp();
     void batDauPvai();
-    void batDauTroChoiMoi(CheDoChoi cheDo);
+    void batDauTroChoiMoi(CheDoChoi cheDo, unsigned int coUpSeedOverride = 0);
     void xuLyLuotAI(float dt);
     void capNhatDongHo(float dt);
+
+    // Animations
+    void batDauHieuUngNuocDi(int hBD, int cBD, int hKT, int cKT,
+                             std::shared_ptr<QuanCo> piece,
+                             std::shared_ptr<QuanCo> captured,
+                             bool isFlip, bool capFaceDown);
+    void capNhatHieuUngDiChuyen(float dt);
+    void veHieuUngDiChuyen();
+    void veMotQuanCo(sf::Vector2f pos, const std::shared_ptr<QuanCo>& q,
+                     float scaleX = 1.0f, float scaleY = 1.0f,
+                     sf::Uint8 alpha = 255, bool forceFaceDown = false,
+                     float shadowExtra = 0.0f);
+
+    // Online mode
+    void khoiTaoOnlineSetupButtons();
+    void veOnlineSetup();
+    void xuLyClickOnlineSetup(const sf::Vector2i& viTri);
+    void capNhatMang(float dt);
+    void batDauTranOnline(const std::string& oppName, int oppChar, bool isCoUp, unsigned int seed, float matchTime);
+    void xuLyNuocDiDoiPhuongOnline(int hBD, int cBD, int hKT, int cKT);
+
+    // Replay mode
+    void tuDongLuuReplay();
+    void batDauReplay(const ReplayRecord& rec, bool tuKetThuc);
+    void thoatReplay();
+    void replayBuocTiep(bool voiHieuUng = true);
+    void replayBuocLui();
+    void replayVeDau();
+    void replayDenCuoi();
+    void capNhatReplay(float dt);
+    void khoiTaoNutReplay();
+    void veThanhDieuKhienReplay();
+    void khoiTaoReplayMenu();
+    void veReplayMenu();
+    void xuLyClickReplayMenu(const sf::Vector2i& viTri);
     
     // In-game actions
     void chonQuan(int hang, int cot);

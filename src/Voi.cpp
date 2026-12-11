@@ -22,11 +22,14 @@ bool Voi::kiemTraNuocDi(const BanCo& banCo, int hangMoi, int cotMoi) const {
         return false;
     }
     
-    // Kiem tra khong vuot song
-    if (mau == Mau::DO) {
-        if (hangMoi < 5) return false;
-    } else {
-        if (hangMoi >= 5) return false;
+    // Trong cờ tướng thường (hoặc khi còn úp), Tượng không được qua sông.
+    // Trong Cờ Úp sau khi đã lật, Tượng được phép qua sông tự do.
+    if (!(banCo.isCheDoCoUp() && !dangUp)) {
+        if (mau == Mau::DO) {
+            if (hangMoi < 5) return false;
+        } else {
+            if (hangMoi >= 5) return false;
+        }
     }
     
     // Kiem tra quan tai dich

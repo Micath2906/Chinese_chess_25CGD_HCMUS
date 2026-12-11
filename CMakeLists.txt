@@ -25,7 +25,7 @@ if(NOT TARGET OpenAL)
     add_library(OpenAL::OpenAL ALIAS OpenAL)
 endif()
 
-find_package(SFML 2.6 COMPONENTS graphics window system audio REQUIRED)
+find_package(SFML 2.6 COMPONENTS graphics window system audio network REQUIRED)
 
 # =========================
 # Include directories
@@ -70,6 +70,7 @@ target_link_libraries(CoTuong PRIVATE
     sfml-window
     sfml-system
     sfml-audio
+    sfml-network
 )
 
 # =========================

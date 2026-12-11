@@ -13,15 +13,20 @@ struct NuocDi {
     std::shared_ptr<QuanCo> quanBiAn;
     std::string tenQuan;
     Mau mauQuan;
+    bool daLatQuan;
+    bool quanBiAnDangUp;
     
     NuocDi() 
         : hangBatDau(-1), cotBatDau(-1), hangKetThuc(-1), cotKetThuc(-1), 
-          quanBiAn(nullptr), tenQuan(""), mauQuan(Mau::DO) {}
+          quanBiAn(nullptr), tenQuan(""), mauQuan(Mau::DO),
+          daLatQuan(false), quanBiAnDangUp(false) {}
 
     NuocDi(int hbd, int cbd, int hkt, int ckt, std::shared_ptr<QuanCo> qa = nullptr, 
-           const std::string& ten = "", Mau mau = Mau::DO)
+           const std::string& ten = "", Mau mau = Mau::DO,
+           bool latQuan = false, bool biAnUp = false)
         : hangBatDau(hbd), cotBatDau(cbd), hangKetThuc(hkt), cotKetThuc(ckt), 
-          quanBiAn(qa), tenQuan(ten), mauQuan(mau) {}
+          quanBiAn(qa), tenQuan(ten), mauQuan(mau),
+          daLatQuan(latQuan), quanBiAnDangUp(biAnUp) {}
 };
 
 class BanCo {
@@ -34,6 +39,8 @@ private:
     std::vector<NuocDi> lichSuRedo;
     std::vector<std::string> lichSuTrangThai;
     bool hoaDoLapLai;
+    bool cheDoCoUp;
+    unsigned int coUpSeed;
 
     Mau luotChoi;
     bool ketThuc;
@@ -48,6 +55,7 @@ public:
     
     // Khoi tao
     void khoiTaoBanCo();
+    void khoiTaoCoUp(unsigned int seed = 0);
     void khoiTao2XeVa2Voi();
     void lamMoi();
     
@@ -59,12 +67,17 @@ public:
     int demQuanTrenDuong(int hang1, int cot1, int hang2, int cot2) const;
     
     // Luật chơi
+    bool kiemTraNuocDiCuaQuan(const std::shared_ptr<QuanCo>& quan, int hangKT, int cotKT) const;
     bool kiemTraChieu(Mau mauTuong) const;
     bool kiemTraChieuTuong() const;
     std::vector<std::shared_ptr<QuanCo>> timCacQuanDangChieu(Mau mauBiChieu) const;
     bool kiemTraNuocDiHopLe(int hangBD, int cotBD, int hangKT, int cotKT) const;
     bool diChuyen(int hangBD, int cotBD, int hangKT, int cotKT);
     bool coNuocDiHopLe(Mau mau) const;
+
+    // Cờ Úp
+    bool isCheDoCoUp() const { return cheDoCoUp; }
+    unsigned int getCoUpSeed() const { return coUpSeed; }
     
     // Undo and redo
     bool hoanTac();
