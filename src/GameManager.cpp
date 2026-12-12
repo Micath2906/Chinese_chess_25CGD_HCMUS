@@ -584,9 +584,17 @@ void GameManager::khoiTaoTatCaMenu() {
     menuLoad.setFont(font);
     menuLoad.xoaTatCaButton();
 
-    menuLoad.themButton(260.0f, 650.0f, 220.0f, 52.0f, Loc::get(LocKey::LOAD_BUTTON), [this]() {
-        docTuSlot(selectedSlot);
-    });
+    menuLoad.themButton(260.0f, 650.0f, 220.0f, 52.0f,
+        laCheDoLuu ? Loc::get(LocKey::SAVE_GAME) : Loc::get(LocKey::LOAD_BUTTON),
+        [this]() {
+            if (laCheDoLuu) {
+                luuVaoSlot(selectedSlot);
+                trangThai = trangThaiTruocLoad;
+                hienMenuPopUp = false;
+            } else {
+                docTuSlot(selectedSlot);
+            }
+        });
     menuLoad.themButton(500.0f, 650.0f, 200.0f, 52.0f, Loc::get(LocKey::DELETE_BUTTON), [this]() {
         xoaSlot(selectedSlot);
     });
@@ -711,7 +719,9 @@ void GameManager::capNhatNhanNut() {
         b->setLabel(Loc::get(LocKey::BACK));
     }
 
-    if (auto b = menuLoad.layButton(0)) b->setLabel(Loc::get(LocKey::LOAD_BUTTON));
+    if (auto b = menuLoad.layButton(0)) {
+        b->setLabel(laCheDoLuu ? Loc::get(LocKey::SAVE_GAME) : Loc::get(LocKey::LOAD_BUTTON));
+    }
     if (auto b = menuLoad.layButton(1)) b->setLabel(Loc::get(LocKey::DELETE_BUTTON));
     if (auto b = menuLoad.layButton(2)) b->setLabel(Loc::get(LocKey::BACK));
 
@@ -1583,14 +1593,13 @@ void GameManager::capNhatThongTinSlots() {
 }
 
 void GameManager::luuVaoSlot(int slotIndex) {
+    if (slotIndex < 0 || slotIndex >= 3) return;
     try {
         fs::create_directories("saves");
     } catch (...) {}
 
     std::string path = layDuongDanSlot(slotIndex);
     if (banCo.luuFile(path)) {
-        banCo.luuFile("savegame.txt");
-
         std::string metaPath = path + ".meta";
         std::ofstream mf(metaPath);
         if (mf.is_open()) {
@@ -1600,6 +1609,12 @@ void GameManager::luuVaoSlot(int slotIndex) {
             mf << tenNguoiChoiDen << "\n";
             mf << banCo.getLichSuNuocDi().size() << "\n";
             mf << ((banCo.getLuotChoi() == Mau::DO) ? "DO" : "DEN") << "\n";
+            mf << ((aiPlayerSide == Mau::DO) ? "DO" : "DEN") << "\n";
+            mf << thoiGianConDo << "\n";
+            mf << thoiGianConDen << "\n";
+            mf << nhanVatDo << "\n";
+            mf << nhanVatDen << "\n";
+            mf << static_cast<int>(aiDifficulty) << "\n";
         }
 
         capNhatThongTinSlots();
@@ -1612,26 +1627,61 @@ void GameManager::luuVaoSlot(int slotIndex) {
 }
 
 bool GameManager::docTuSlot(int slotIndex) {
+    if (slotIndex < 0 || slotIndex >= 3) return false;
     std::string path = layDuongDanSlot(slotIndex);
-    if (!fs::exists(path) && fs::exists("savegame.txt")) {
-        path = "savegame.txt";
+    if (!fs::exists(path)) {
+        soundManager.play(SoundType::ILLEGAL);
+        std::string msg = (Loc::getLanguage() == Language::TIENG_VIET)
+            ? ("Ô lưu số " + std::to_string(slotIndex + 1) + " đang trống!")
+            : ("Save Slot " + std::to_string(slotIndex + 1) + " is empty!");
+        hienToast(msg);
+        return false;
     }
 
     if (banCo.docFile(path)) {
-        std::string metaPath = layDuongDanSlot(slotIndex) + ".meta";
+        std::string metaPath = path + ".meta";
         if (fs::exists(metaPath)) {
             std::ifstream mf(metaPath);
             if (mf.is_open()) {
-                std::string timeStr, modeStr, d, b;
+                std::string timeStr, modeStr, d, b, movesStr, turnStr;
                 std::getline(mf, timeStr);
                 std::getline(mf, modeStr);
                 std::getline(mf, d);
                 std::getline(mf, b);
+                std::getline(mf, movesStr);
+                std::getline(mf, turnStr);
                 if (!d.empty()) tenNguoiChoiDo = d;
                 if (!b.empty()) tenNguoiChoiDen = b;
                 if (modeStr == "PvAI") cheDoChoi = CheDoChoi::VOI_MAY;
                 else if (modeStr == "Demo") cheDoChoi = CheDoChoi::DEMO_2XE_2VOI;
                 else cheDoChoi = CheDoChoi::HAI_NGUOI;
+
+                std::string aiSideStr, tDoStr, tDenStr, nvDoStr, nvDenStr, diffStr;
+                if (std::getline(mf, aiSideStr) && !aiSideStr.empty()) {
+                    aiPlayerSide = (aiSideStr == "DEN") ? Mau::DEN : Mau::DO;
+                }
+                if (std::getline(mf, tDoStr) && !tDoStr.empty()) {
+                    thoiGianConDo = std::strtof(tDoStr.c_str(), nullptr);
+                } else {
+                    thoiGianConDo = thoiGianVanDau;
+                }
+                if (std::getline(mf, tDenStr) && !tDenStr.empty()) {
+                    thoiGianConDen = std::strtof(tDenStr.c_str(), nullptr);
+                } else {
+                    thoiGianConDen = thoiGianVanDau;
+                }
+                if (std::getline(mf, nvDoStr) && !nvDoStr.empty()) {
+                    nhanVatDo = std::atoi(nvDoStr.c_str());
+                }
+                if (std::getline(mf, nvDenStr) && !nvDenStr.empty()) {
+                    nhanVatDen = std::atoi(nvDenStr.c_str());
+                }
+                if (std::getline(mf, diffStr) && !diffStr.empty()) {
+                    int diffVal = std::atoi(diffStr.c_str());
+                    if (diffVal >= 0 && diffVal <= 2) {
+                        aiDifficulty = static_cast<DoKho>(diffVal);
+                    }
+                }
             }
         }
 
@@ -1640,6 +1690,12 @@ bool GameManager::docTuSlot(int slotIndex) {
         viTriConTro = sf::Vector2i(9, 4);
         trangThai = TrangThai::DANG_CHOI;
         hienMenuPopUp = false;
+        hienPopupXinHoa = false;
+        victoryParticlesActive = false;
+        victoryParticles.clear();
+        defeatParticlesActive = false;
+        defeatParticles.clear();
+        screenShakeTimer = 0.0f;
         aiSearchToken++;
         aiDangSuyNghi = false;
         thoiGianChoAI = 0.0f;
@@ -1661,8 +1717,17 @@ bool GameManager::docTuSlot(int slotIndex) {
 }
 
 void GameManager::xoaSlot(int slotIndex) {
+    if (slotIndex < 0 || slotIndex >= 3) return;
     std::string path = layDuongDanSlot(slotIndex);
     std::string metaPath = path + ".meta";
+    if (!fs::exists(path) && !fs::exists(metaPath)) {
+        soundManager.play(SoundType::ILLEGAL);
+        std::string msg = (Loc::getLanguage() == Language::TIENG_VIET)
+            ? ("Ô lưu số " + std::to_string(slotIndex + 1) + " đang trống!")
+            : ("Save Slot " + std::to_string(slotIndex + 1) + " is empty!");
+        hienToast(msg);
+        return;
+    }
     try {
         if (fs::exists(path)) fs::remove(path);
         if (fs::exists(metaPath)) fs::remove(metaPath);
@@ -2022,8 +2087,8 @@ void GameManager::xuLyClickChuot(const sf::Vector2i& viTri) {
     }
     else if (trangThai == TrangThai::LOAD_MENU) {
         for (int i = 0; i < 3; ++i) {
-            float sy = 160.0f + i * 145.0f;
-            sf::FloatRect slotBounds(150.0f, sy, 900.0f, 125.0f);
+            float sy = 125.0f + i * 154.0f;
+            sf::FloatRect slotBounds(150.0f, sy, 900.0f, 138.0f);
             if (slotBounds.contains(static_cast<float>(viTri.x), static_cast<float>(viTri.y))) {
                 selectedSlot = i;
                 soundManager.play(SoundType::CLICK);
@@ -2455,6 +2520,29 @@ void GameManager::xuLyBanPhim(sf::Keyboard::Key key, bool ctrl) {
             return;
         }
         return;
+    }
+
+    if (trangThai == TrangThai::LOAD_MENU) {
+        if (key == sf::Keyboard::Up || key == sf::Keyboard::W) {
+            selectedSlot = (selectedSlot + 2) % 3;
+            soundManager.play(SoundType::CLICK);
+            return;
+        }
+        if (key == sf::Keyboard::Down || key == sf::Keyboard::S) {
+            selectedSlot = (selectedSlot + 1) % 3;
+            soundManager.play(SoundType::CLICK);
+            return;
+        }
+        if (key == sf::Keyboard::Return || key == sf::Keyboard::Space) {
+            if (laCheDoLuu) {
+                luuVaoSlot(selectedSlot);
+                trangThai = trangThaiTruocLoad;
+                hienMenuPopUp = false;
+            } else {
+                docTuSlot(selectedSlot);
+            }
+            return;
+        }
     }
 
     // 3. Deselect or Return back
@@ -2973,11 +3061,18 @@ void GameManager::tuChoiHoa() {
 }
 
 void GameManager::thucHienLuuGame() {
-    luuVaoSlot(0);
+    capNhatThongTinSlots();
+    trangThaiTruocLoad = TrangThai::DANG_CHOI;
+    laCheDoLuu = true;
+    capNhatNhanNut();
+    trangThai = TrangThai::LOAD_MENU;
+    soundManager.play(SoundType::CLICK);
 }
 
 void GameManager::thucHienLoadGame() {
     capNhatThongTinSlots();
+    laCheDoLuu = false;
+    capNhatNhanNut();
     trangThai = TrangThai::LOAD_MENU;
     soundManager.play(SoundType::CLICK);
 }
@@ -6308,6 +6403,20 @@ void GameManager::veLoadMenu() {
     bool tiengViet = (Loc::getLanguage() == Language::TIENG_VIET);
     auto& am = AssetManager::get();
 
+    // 0. Header Title
+    sf::Text headerTitle;
+    headerTitle.setFont(fontBold);
+    headerTitle.setCharacterSize(30);
+    headerTitle.setStyle(sf::Text::Bold);
+    headerTitle.setString(toUtf8(laCheDoLuu
+        ? (tiengViet ? "CHỌN Ô ĐỂ LƯU VÁN ĐẤU" : "SELECT SLOT TO SAVE GAME")
+        : Loc::get(LocKey::LOAD_TITLE)));
+    headerTitle.setFillColor(sf::Color(250, 222, 140));
+    sf::FloatRect htb = headerTitle.getLocalBounds();
+    headerTitle.setOrigin(std::round(htb.left + htb.width / 2.0f), std::round(htb.top + htb.height / 2.0f));
+    headerTitle.setPosition(600.0f, 62.0f);
+    window.draw(headerTitle);
+
     // 1. Center Modal Panel (510px height, centered vertically at Y = 105)
     FantasyUI::get().drawPanel(window, sf::FloatRect(126.0f, 105.0f, 948.0f, 510.0f), OrientalPanelStyle::EBONY_WOOD);
 
@@ -7690,6 +7799,8 @@ void GameManager::khoiTaoTitleButtons() {
     make(TitleBtn::LOAD,      [this]() {
         trangThaiTruocLoad = TrangThai::TITLE_SCREEN;
         capNhatThongTinSlots();
+        laCheDoLuu = false;
+        capNhatNhanNut();
         trangThai = TrangThai::LOAD_MENU;
     });
     make(TitleBtn::REPLAY,    [this]() {

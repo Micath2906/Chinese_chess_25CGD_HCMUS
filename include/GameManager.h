@@ -207,6 +207,7 @@ private:
     
     // Save slots
     int selectedSlot;
+    bool laCheDoLuu = false;
     std::vector<SaveSlotInfo> slotInfos;
     
     // Game selection state
